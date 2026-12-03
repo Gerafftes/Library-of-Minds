@@ -7,9 +7,6 @@
   <a href="https://github.com/safetensors/safetensors"><img alt="Safetensors weight export" src="https://img.shields.io/badge/Export-Safetensors-3E6687"></a>
 </p>
 
-## About
-
-Library of Minds turns 64-bit addresses into untrained Transformers that run on a CPU. The idea comes from Jorge Luis Borges' *The Library of Babel*.
 
 ## Installation
 
