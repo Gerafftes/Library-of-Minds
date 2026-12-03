@@ -17,6 +17,8 @@ Explore untrained Transformers on your CPU. Each 64-bit address reproduces a mod
 
 Use Python 3.12+ in one terminal. Allow about 10 minutes for setup. Tested on Apple Silicon with Python 3.14.5.
 
+[Skip to one-command setup](#one-command-setup)
+
 ### 1. Get the project
 
 Already have the project? Open its folder and start at step 2.
@@ -57,6 +59,14 @@ streamlit run app.py
 ### 5. Open the app
 
 Click **Run Mind** for your first output. After setup, the app runs offline. [Open the local app](http://127.0.0.1:8501)
+
+### One-command setup
+
+On macOS or Linux, paste this line into a terminal from the folder where you want the new checkout.
+
+```bash
+git clone https://github.com/Gerafftes/Library-of-Minds.git && cd Library-of-Minds && python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m streamlit run app.py
+```
 
 ## Use the app
 
