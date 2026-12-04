@@ -6,7 +6,7 @@ import secrets
 import torch
 from safetensors.torch import save
 
-from model import CONTEXT_LENGTH, Mind, parse_address
+from model import CONTEXT_LENGTH, Mind, create_model, parse_address
 
 
 # These lead bytes need a tighter range to exclude overlong sequences, surrogates,
@@ -83,8 +83,9 @@ def hash_weights(model: Mind) -> str:
 
 def export_model(model: Mind, address: int | str) -> bytes:
     """Serialize weights, address, and hash in Safetensors format."""
-    metadata = {
-        "address": str(parse_address(address)),
-        "sha256": hash_weights(model),
-    }
+    canonical_address = parse_address(address)
+    fingerprint = hash_weights(model)
+    if hash_weights(create_model(canonical_address)) != fingerprint:
+        raise ValueError("These weights do not belong to the supplied v1 address.")
+    metadata = {"address": str(canonical_address), "sha256": fingerprint}
     return save(model.state_dict(), metadata=metadata)

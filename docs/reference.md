@@ -29,6 +29,7 @@ from model import create_model
 with safe_open("mind-0000000000000000.safetensors", framework="pt", device="cpu") as file:
     metadata = file.metadata()
     model = create_model(metadata["address"])
+    assert hash_weights(model) == metadata["sha256"], "Address and weight hash disagree"
     model.load_state_dict({name: file.get_tensor(name) for name in file.keys()})
 
 assert hash_weights(model) == metadata["sha256"]

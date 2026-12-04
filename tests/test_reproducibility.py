@@ -116,6 +116,10 @@ print(generate_text(model, 'Babel', 20).hex())
                 self.assertEqual(result[:2], bytes([lead, 0x80]))
                 self.assertEqual(len(result.decode("utf-8")), 1)
 
+    def test_export_rejects_another_address(self) -> None:
+        with self.assertRaisesRegex(ValueError, "supplied v1 address"):
+            export_model(create_model(7), 8)
+
     def test_export_contains_the_actual_weights(self) -> None:
         model = create_model(MAX_ADDRESS)
         restored = create_model(0)
