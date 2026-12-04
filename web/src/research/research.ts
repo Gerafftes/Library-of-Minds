@@ -1,7 +1,7 @@
 import './research.css'
-import { babelDigest, downloadFile, hexBytes, parseBabelHex, readBabelAddressFile } from './babel-address'
-import type { BabelBytes } from './babel-address'
-import { openResearchModel } from './babel'
+import { babelDigest, downloadFile, hexBytes, parseBabelHex, readBabelAddressFile } from '../babel-address'
+import type { BabelBytes } from '../babel-address'
+import { openResearchModel } from '../babel'
 import { label, layout } from './research-layout'
 import {
   comparisons,

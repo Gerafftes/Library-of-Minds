@@ -6,8 +6,8 @@ import init, {
   researchManualMutation,
   researchRestoreLineage,
   researchWeights,
-} from './wasm/mind_engine.js'
-import { parseBabelHex } from './babel-address'
+} from '../wasm/mind_engine.js'
+import { parseBabelHex } from '../babel-address'
 import type { Profile, Progress, Request } from './research-types'
 
 const ready = init()

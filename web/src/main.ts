@@ -170,7 +170,7 @@ function applyRoute() {
   skipLink.href = research ? '#lab-distribution' : search ? '#search-target' : babel ? '#babel-address' : '#address'
   skipLink.textContent = research ? 'Skip to research settings' : search ? 'Skip to search target' : 'Skip to mind address'
   if (research) {
-    void import('./research').then(lab => lab.openResearch())
+    void import('./research/research').then(lab => lab.openResearch())
     return
   }
   if (search) {

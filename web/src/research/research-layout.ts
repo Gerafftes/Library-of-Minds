@@ -1,4 +1,4 @@
-import { shortLink } from './short-link'
+import { shortLink } from '../short-link'
 import { distributions, families } from './research-types'
 
 export const label = (value: string) => value.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())
