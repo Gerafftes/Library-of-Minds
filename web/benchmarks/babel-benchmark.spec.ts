@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { configureSearch, enterSearch, exportSearch, searchButton, status } from './search-support';
+import { configureSearch, enterSearch, exportSearch, searchButton, status } from '../tests/search-support';
 
 test('compares v1 and Q8 random search on the same tasks @benchmark', async ({ page, browser, browserName, isMobile }, testInfo) => {
   test.setTimeout(300_000);

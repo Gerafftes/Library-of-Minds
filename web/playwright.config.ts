@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
-  testDir: './tests',
+  testDir: '.',
+  testMatch: '**/{tests,benchmarks}/**/*.spec.ts',
   workers: 2,
   use: {
     baseURL: 'http://127.0.0.1:4173',

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { checkedCount, configureSearch, enterSearch, exportSearch, searchButton, status } from './search-support';
+import { checkedCount, configureSearch, enterSearch, exportSearch, searchButton, status } from '../tests/search-support';
 
 const workloads = [[100, 12, 1], [1000, 32, 4], [10000, 64, 8]];
 const extend = (source: string, count: number) => source.repeat(Math.ceil(count / source.length)).slice(0, count);
