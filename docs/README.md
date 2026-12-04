@@ -1,0 +1,17 @@
+# Library of Minds documentation
+
+Start with the [project README](../README.md) to try a model or run the browser app locally.
+
+## Engine and model formats
+
+- [Browser engine](browser-engine.md) covers Rust and WebAssembly, local tests, browser performance and deployment.
+- [Model and export reference](reference.md) explains seed-based weights, Safetensors checkpoints and how to regenerate the test fixtures.
+- [Complete Babel](complete-babel.md) specifies full Q8 addresses, tensor order, quantization and interchange.
+- [Search engine](search-engine.md) describes exact and probability search, candidate order, saved runs and performance measurements.
+
+## Research Lab
+
+- [Byte capability benchmark](intelligence-benchmark.md) defines task families, scoring, controls and evidence requirements.
+- [Weight research](weight-research.md) describes structured sampling, signed mutations and how to verify the results.
+- [Evolution and experiment archives](evolution-engine.md) covers search methods, budgets, lineage and archive reconstruction.
+- [Character repetition study](research-methodology.md) presents the experiments, downloadable results and reproduction commands.

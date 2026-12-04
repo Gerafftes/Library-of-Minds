@@ -43,4 +43,4 @@ sh engine/build-wasm.sh
 cd web && npm ci && npm run build && npm run preview
 ```
 
-[Local browser app](http://127.0.0.1:4173/) · [Native Rust API and benchmarks](docs/browser-engine.md) · [Test commands](docs/browser-engine.md#tests)
+[Local browser app](http://127.0.0.1:4173/) · [Documentation](docs/README.md) · [Test commands](docs/browser-engine.md#tests)
