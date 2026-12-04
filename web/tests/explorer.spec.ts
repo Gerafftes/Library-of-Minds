@@ -154,5 +154,12 @@ test('fits a narrow screen and rejects an invalid deep link', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Run mind' })).toBeDisabled()
   await visit(page, maxAddress)
   await expect(page.getByRole('button', { name: 'Run mind' })).toBeEnabled()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const { width, protruding } = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    protruding: [...document.body.querySelectorAll('*')].flatMap((element) => {
+      const { right } = element.getBoundingClientRect()
+      return right > 320 ? [`${element.id || element.localName} at x=${Math.round(right)}`] : []
+    }),
+  }))
+  expect(width, `Elements past the viewport: ${protruding.join(', ')}`).toBe(320)
 })

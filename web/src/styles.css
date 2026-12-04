@@ -240,7 +240,7 @@ dialog input { width: 100%; margin-bottom: 0.8rem; font-family: var(--mono); }
   .intro { padding-bottom: 1.2rem; }
   .intro p { font-size: 0.92rem; }
   .address-panel { grid-template-columns: minmax(0, 1fr); gap: 0.65rem; }
-  .navigation { margin-top: 0; }
+  .navigation { margin-top: 0; flex-wrap: wrap; }
   .address-panel, .pane { padding-inline: 0.8rem; }
   .identity { flex-direction: column; align-items: stretch; gap: 0.65rem; }
   .model-actions button { flex: 1; }
@@ -251,4 +251,6 @@ dialog input { width: 100%; margin-bottom: 0.8rem; font-family: var(--mono); }
 @media (max-width: 360px) {
   .address-entry input { padding-inline: 0.33rem; }
   .address-entry .primary { min-width: 0; padding-inline: 0.45rem; }
+  .navigation button { padding-inline: 0.45rem; }
+  .navigation button span { display: none; }
 }
