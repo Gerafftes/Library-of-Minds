@@ -1,0 +1,17 @@
+{
+  "name": "library-of-minds-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:browser": "playwright test --grep-invert @benchmark",
+    "bench:browser": "playwright test --grep @benchmark --project=chromium --project=mobile --workers=1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.1"
+  }
+}
