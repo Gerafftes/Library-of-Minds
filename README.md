@@ -8,7 +8,7 @@
 <p align="center">Pick an address. Your browser uses it to build an untrained transformer. Run it twice with the same address, prompt and settings, and you get the same bytes. The Rust engine runs on your device through WebAssembly.</p>
 
 <p align="center">
-  <a href="https://gerafftes.github.io/Library-of-Minds/">Open the browser app</a> · <a href="https://gerafftes.github.io/Library-of-Minds/#/info">Info &amp; FAQ</a>
+  <a href="https://gerafftes.github.io/Library-of-Minds/">Open the browser app</a> · <a href="https://youtu.be/ii8OUOQt9NQ">Watch the explainer video</a> · <a href="https://gerafftes.github.io/Library-of-Minds/#/info">Info &amp; FAQ</a>
 </p>
 
 <p align="center">
