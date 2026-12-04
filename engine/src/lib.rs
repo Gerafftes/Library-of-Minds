@@ -5,6 +5,7 @@ pub mod babel;
 pub mod benchmark;
 pub mod evolution;
 mod export;
+pub mod guided;
 mod inference;
 mod model;
 pub mod research_cohort;

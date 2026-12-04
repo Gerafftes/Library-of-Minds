@@ -92,7 +92,7 @@ export function showProfiles(target: HTMLElement, profiles: Profile[]) {
         'Inference calls',
       ],
       profiles.map((p) => [
-        label(p.family) + ' / ' + label(p.split),
+        label(p.family ?? 'mixed') + ' / ' + label(p.split),
         p.task_count,
         pct(p.exact_rate),
         pct(p.byte_match_rate),
@@ -188,8 +188,8 @@ export function showWeights(
     )
   )
 }
-export function trajectory(history: Generation[]) {
-  return chart('Discovery target log probability per byte', 'Completed generation', [
+export function trajectory(history: Generation[], guided = false) {
+  return chart(guided ? 'Discovery fitness' : 'Discovery target log probability per byte', 'Completed generation', [
     { name: 'Best so far', points: history.map((g) => [g.generation, g.best]) },
     { name: 'Population mean', points: history.map((g) => [g.generation, g.mean]) },
   ])
@@ -209,9 +209,13 @@ export interface Trial {
   exact: number
   assessment: string
   held: number | null
+  interpolation?: string
+  extrapolation?: string
+  fitness?: number
   history: Generation[]
 }
 export function comparisons(target: HTMLElement, trials: Trial[]) {
+  const guided = trials.some((t) => t.fitness !== undefined)
   target.replaceChildren(
     table(
       [
@@ -226,7 +230,7 @@ export function comparisons(target: HTMLElement, trials: Trial[]) {
         'Best log P',
         'Greedy exact',
         'Test status',
-        'Held-out exact',
+        ...(guided ? ['V2 fitness', 'Interpolation exact', 'Extrapolation exact'] : ['Held-out exact']),
       ],
       trials.map((t) => [
         label(t.method),
@@ -240,20 +244,21 @@ export function comparisons(target: HTMLElement, trials: Trial[]) {
         fmt(t.best),
         pct(t.exact),
         t.assessment,
-        t.held == null ? 'Untested' : pct(t.held),
+        ...(guided ? [fmt(t.fitness ?? 0), t.interpolation ?? 'Untested', t.extrapolation ?? 'Untested'] :
+          [t.held == null ? 'Untested' : pct(t.held)]),
       ])
     )
   )
   for (const seed of new Set(trials.map((t) => t.seed))) {
     target.append(
       chart(
-        'Effort and discovery likelihood · seed ' + seed,
+        (guided ? 'Effort and discovery fitness · seed ' : 'Effort and discovery likelihood · seed ') + seed,
         'Cumulative inference calls',
         trials
           .filter((t) => t.seed === seed)
           .map((t) => ({
             name: label(t.method),
-            points: [...t.history.map((g) => [g.calls, g.best] as [number, number]), [t.calls, t.best]],
+            points: [...t.history.map((g) => [g.calls, g.best] as [number, number]), [t.calls, t.fitness ?? t.best]],
           }))
       )
     )

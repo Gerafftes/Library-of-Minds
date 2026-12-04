@@ -22,6 +22,7 @@ fn quoted(input: &str, left: char, right: char) -> &str {
 fn solve(task: &Task) -> String {
     let p = task.prompt.as_str();
     match task.family {
+        Family::Combined => unreachable!("V1 never generates combined tasks"),
         Family::Character => match task.split {
             Split::Discovery => p.split_whitespace().last().unwrap().trim_end_matches(':'),
             Split::Validation => quoted(p.rsplit_once(';').unwrap().1, '[', ']'),

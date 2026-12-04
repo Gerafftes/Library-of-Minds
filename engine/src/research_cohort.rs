@@ -102,10 +102,20 @@ impl LineageWalk {
             Action::Enter(index) => {
                 let record = &archive.records[index];
                 let address = match &record.origin {
-                    Origin::Mutation { seed, changes, .. } => {
+                    Origin::Mutation {
+                        seed,
+                        changes,
+                        adaptive,
+                        ..
+                    } => {
                         let parent = self.current.as_ref().ok_or("Missing lineage parent.")?;
-                        let (child, actual) =
-                            mutate(parent, &archive.config.mutation, u64::from(*seed))?;
+                        let (child, actual) = mutate(
+                            parent,
+                            adaptive
+                                .as_ref()
+                                .map_or(&archive.config.mutation, |edit| &edit.mutation),
+                            u64::from(*seed),
+                        )?;
                         if actual != *changes || child.model_id() != record.id {
                             return Err("Mutation replay mismatch.".into());
                         }
@@ -262,6 +272,7 @@ mod tests {
             generation: previous.generation + 1,
             root: previous.root,
             origin: Origin::Mutation {
+                adaptive: None,
                 parent: parent_index,
                 seed,
                 changes,

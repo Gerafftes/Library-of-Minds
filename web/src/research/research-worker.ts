@@ -3,6 +3,9 @@ import init, {
   WasmResearchRun,
   researchBenchmark,
   researchGenerate,
+  researchReference,
+  researchIntervention,
+  researchTensorScope,
   researchManualMutation,
   researchRestoreLineage,
   researchWeights,
@@ -75,6 +78,28 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
         lastUpdate = -Infinity
         timer = setTimeout(advance, 0)
         break
+      case 'resumeCheckpoint':
+        if (run) throw new Error('A search is already running.')
+        run = WasmResearchRun.resumeCheckpoint(data.text)
+        runtime = data.runtime
+        since = performance.now()
+        accumulated = run.activeMilliseconds()
+        paused = false
+        lastUpdate = -Infinity
+        timer = setTimeout(advance, 0)
+        break
+      case 'checkpoint':
+        if (run && paused) send('checkpoint', run.checkpoint(elapsed()))
+        break
+      case 'reference':
+        send('reference', JSON.parse(researchReference(data.bytes, data.prompt, data.maxBytes, data.suite ? JSON.stringify(data.suite) : '')))
+        break
+      case 'intervention':
+        send('intervention', JSON.parse(researchIntervention(data.bytes, data.donor, JSON.stringify(data.config))))
+        break
+      case 'tensorScope':
+        send('tensorScope', JSON.parse(researchTensorScope(data.scope)))
+        break
       case 'pause':
         if (run && !paused) {
           accumulated += performance.now() - since
@@ -145,7 +170,8 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
       case 'cohort':
       case 'import':
       case 'restore':
-      case 'assess': {
+      case 'assess':
+      case 'assessGuided': {
         const archive = WasmExperiment.fromJSON(data.text)
         try {
           if (data.op === 'cohort') {
@@ -157,7 +183,10 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
               lineage: JSON.parse(archive.lineage(data.index)),
             })
           else if (data.op === 'import') send('imported', archive.json())
-          else {
+          else if (data.op === 'assessGuided') {
+            archive.assessGuided(data.seed, 64, data.comparisons, data.exploratory)
+            send('assessed', archive.json())
+          } else {
             archive.assessDesign(data.rounds, data.finalists, data.exploratory, data.seed)
             send('assessed', archive.json())
           }

@@ -131,6 +131,7 @@ impl Archive {
                 parent,
                 seed,
                 changes,
+                adaptive,
             } = &r.origin
             else {
                 unreachable!()
@@ -138,7 +139,10 @@ impl Archive {
             lineage.edges.push(Edge {
                 parent_id: self.records[*parent].id.clone(),
                 model_id: r.id.clone(),
-                mutation: self.config.mutation.clone(),
+                mutation: adaptive
+                    .as_ref()
+                    .map_or(&self.config.mutation, |edit| &edit.mutation)
+                    .clone(),
                 seed: seed.to_string(),
                 changes: changes.clone(),
             });

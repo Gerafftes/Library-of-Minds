@@ -5,8 +5,13 @@ pub use archive::{Archive, Assessment, Origin, Record, Score};
 pub use lineage::{ModelLineage, StartingLineage};
 
 use crate::babel::{ADDRESS_BYTES, BabelAddress, BabelMind};
-use crate::benchmark::{Family, Profile, Split, Task, evaluate, inference_budget, tasks};
-use crate::research_weights::{Distribution, MutationConfig, generate, try_mutate};
+use crate::benchmark::{Family, Profile, Split, Task, evaluate, inference_budget, tasks, v2};
+use crate::guided::{
+    GuidedConfig,
+    adaptive_mutation::{Adaptive, OperatorCounts},
+    score,
+};
+use crate::research_weights::{Distribution, MutationConfig, MutationMethod, generate, try_mutate};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -22,6 +27,33 @@ pub enum Method {
     Structured,
     Hill,
     Evolution,
+    AdaptiveHill,
+    AdaptiveEvolution,
+    LayerGuided,
+    ReferenceGuided,
+}
+
+impl Method {
+    fn population(self) -> bool {
+        matches!(self, Self::Evolution | Self::AdaptiveEvolution)
+    }
+
+    fn hill(self) -> bool {
+        matches!(
+            self,
+            Self::Hill | Self::AdaptiveHill | Self::LayerGuided | Self::ReferenceGuided
+        )
+    }
+
+    fn adaptive(self) -> bool {
+        matches!(
+            self,
+            Self::AdaptiveHill
+                | Self::AdaptiveEvolution
+                | Self::LayerGuided
+                | Self::ReferenceGuided
+        )
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -43,6 +75,8 @@ pub struct Config {
     pub memory_mib: usize,
     pub time_ms: u32,
     pub mutation: MutationConfig,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guided: Option<GuidedConfig>,
 }
 
 impl Default for Config {
@@ -64,6 +98,7 @@ impl Default for Config {
             memory_mib: 16,
             time_ms: 60_000,
             mutation: MutationConfig::default(),
+            guided: None,
         }
     }
 }
@@ -74,7 +109,7 @@ impl Config {
             || !(1..=crate::benchmark::MAX_ROUNDS).contains(&self.rounds)
             || !(1..=self.population).contains(&self.parents)
             || self.elites > self.parents
-            || self.elites >= self.population && self.method == Method::Evolution
+            || self.elites >= self.population && self.method.population()
             || !(0.0..=1.0).contains(&self.immigrants)
             || !(1..=100_000).contains(&self.generations)
             || !(1..=1_000_000).contains(&self.max_calls)
@@ -84,11 +119,71 @@ impl Config {
         {
             return Err("Invalid population, selection or resource budget.".into());
         }
+        if let Some(guided) = &self.guided {
+            guided.validate()?;
+            if guided.reference.is_some() != (self.method == Method::ReferenceGuided) {
+                return Err(
+                    "Trained roots require explicitly labelled reference-guided search.".into(),
+                );
+            }
+            if self.method == Method::LayerGuided && self.mutation.tensors.is_empty() {
+                return Err("Layer-guided search requires a tensor selection.".into());
+            }
+        } else if self.method.adaptive()
+            || matches!(
+                self.mutation.method,
+                MutationMethod::Tensor | MutationMethod::Block
+            )
+        {
+            return Err("This search or mutation method requires benchmark V2.".into());
+        }
         self.mutation.validate()
     }
 
+    fn discovery_tasks(&self) -> Result<Vec<Task>, String> {
+        if let Some(guided) = &self.guided {
+            let mut suite = Vec::new();
+            for &family in &guided.families {
+                suite.extend(
+                    v2::Suite {
+                        family,
+                        partition: v2::Partition::Discovery,
+                        seed: self.benchmark_seed,
+                        rounds: self.rounds,
+                    }
+                    .tasks()?,
+                );
+            }
+            v2::assert_disjoint([suite.as_slice()])?;
+            Ok(suite)
+        } else {
+            tasks(
+                self.family,
+                Split::Discovery,
+                self.benchmark_seed,
+                self.rounds,
+            )
+        }
+    }
+
+    fn validate_starts(&self, starts: &[BabelAddress]) -> Result<(), String> {
+        if let Some(guided) = &self.guided {
+            match &guided.reference {
+                Some(origin) if starts.len() == 1 && starts[0].model_id() == origin.model_id => (),
+                None if starts.is_empty() => (),
+                _ => {
+                    return Err(
+                        "Starting address does not match the explicitly declared reference root."
+                            .into(),
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn width(&self) -> usize {
-        if self.method == Method::Hill {
+        if self.method.hill() {
             1
         } else {
             self.population
@@ -115,6 +210,32 @@ pub struct Work {
     pub cache_hits: u32,
     pub elapsed_ms: u32,
     pub peak_accounted_bytes: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guided: Option<GuidedWork>,
+}
+
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+pub struct GuidedWork {
+    pub prompt_bytes: u64,
+    pub processed_tokens: u64,
+    pub proposal_micros: u64,
+    pub resumed_calls: u32,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn now_micros() -> u64 {
+    thread_local! { static START: std::time::Instant = std::time::Instant::now(); }
+    START.with(|clock| clock.elapsed().as_micros() as u64)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn now_micros() -> u64 {
+    #[wasm_bindgen::prelude::wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = performance, js_name = now)]
+        fn performance_now() -> f64;
+    }
+    (performance_now() * 1000.0) as u64
 }
 
 #[derive(Clone)]
@@ -131,6 +252,7 @@ pub struct Progress<'a> {
     pub best: Option<&'a Score>,
     pub last_generation: Option<&'a Generation>,
     pub stop_reason: Option<&'a str>,
+    pub operator_counts: Option<&'a [OperatorCounts; 3]>,
 }
 
 pub struct Session {
@@ -156,11 +278,14 @@ pub struct Session {
     stream: u32,
     charged: usize,
     reason: Option<String>,
+    adaptive: Adaptive,
+    guided_cost: (u64, u64),
 }
 
 impl Session {
     pub fn new(config: Config, starts: Vec<BabelAddress>) -> Result<Self, String> {
         config.validate()?;
+        config.validate_starts(&starts)?;
         if starts.len() > config.width()
             || !starts.is_empty() && matches!(config.method, Method::Random | Method::Structured)
         {
@@ -172,20 +297,25 @@ impl Session {
         if unique.len() != starts.len() {
             return Err("Starting models must be distinct.".into());
         }
-        let suite = tasks(
-            config.family,
-            Split::Discovery,
-            config.benchmark_seed,
-            config.rounds,
-        )?;
+        let suite = config.discovery_tasks()?;
+        let guided = config.guided.is_some();
+        let guided_cost = suite.iter().fold((0, 0), |(prompt, processed), task| {
+            let streams = if task.output_budget() == 1 { 1 } else { 2 };
+            let prefill = task.prompt.len() as u64;
+            (
+                prompt + prefill,
+                processed + (prefill + task.output_budget() as u64 - 1) * streams,
+            )
+        });
         let cost = inference_budget(&suite);
         if cost > config.max_calls {
             return Err("Budget cannot evaluate one complete discovery suite.".into());
         }
         // Decode workspace, KV caches, bounded mutation/statistics scratch, population and raw + hex roots.
-        let retained = match config.method {
-            Method::Evolution => 2 * config.parents,
-            _ => 2,
+        let retained = if config.method.population() {
+            2 * config.parents
+        } else {
+            2
         };
         let charged =
             3 * MIB + (retained + 3 + 3 * starts.len()) * ADDRESS_BYTES + suite.len() * 2048;
@@ -208,6 +338,7 @@ impl Session {
             history: vec![],
             work: Work {
                 peak_accounted_bytes: charged,
+                guided: guided.then(GuidedWork::default),
                 ..Default::default()
             },
             generation: 0,
@@ -218,6 +349,8 @@ impl Session {
             stream: 0,
             charged,
             reason: None,
+            adaptive: Adaptive::default(),
+            guided_cost,
         })
     }
 
@@ -253,6 +386,11 @@ impl Session {
             best: self.best.as_ref().map(|b| &self.records[b.index].score),
             last_generation: self.history.last(),
             stop_reason: self.reason.as_deref(),
+            operator_counts: self
+                .config
+                .method
+                .adaptive()
+                .then_some(&self.adaptive.counts),
         }
     }
 
@@ -301,9 +439,10 @@ impl Session {
         }
         let immigrants = (self.config.immigrants * self.config.population as f64).round() as usize;
         let parents = match self.config.method {
-            Method::Hill => self.best.as_slice(),
-            Method::Evolution
-                if self.generation > 0
+            method if method.hill() => self.best.as_slice(),
+            method
+                if method.population()
+                    && self.generation > 0
                     && self.slot < self.config.population.saturating_sub(immigrants) =>
             {
                 self.parents.as_slice()
@@ -312,22 +451,35 @@ impl Session {
         };
         if !parents.is_empty() {
             let first = self.slot.saturating_sub(self.config.elites) % parents.len();
+            let adaptive = self
+                .config
+                .method
+                .adaptive()
+                .then(|| self.adaptive.proposal(seed, &self.config.mutation));
             for offset in 0..parents.len() {
                 let parent = &parents[(first + offset) % parents.len()];
-                if let Some((child, changes)) =
-                    try_mutate(&parent.address, &self.config.mutation, u64::from(seed))?
-                {
+                if let Some((child, changes)) = try_mutate(
+                    &parent.address,
+                    adaptive
+                        .as_ref()
+                        .map_or(&self.config.mutation, |(_, cfg)| cfg),
+                    u64::from(seed),
+                )? {
                     return Ok(Some((
                         child,
                         Origin::Mutation {
                             parent: parent.index,
                             seed,
                             changes,
+                            adaptive: adaptive.map(|(operator, mutation)| archive::AdaptiveEdit {
+                                operator,
+                                mutation,
+                            }),
                         },
                     )));
                 }
             }
-            if self.config.method == Method::Hill || immigrants == 0 {
+            if self.config.method.hill() || immigrants == 0 {
                 return Ok(None);
             }
             // All selected parents are exhausted. The configured newcomer sampler can still advance evolution.
@@ -351,7 +503,12 @@ impl Session {
             return Ok(());
         }
         for _ in 0..64 {
-            let Some((address, origin)) = self.propose()? else {
+            let start = self.work.guided.as_ref().map(|_| now_micros());
+            let proposal = self.propose()?;
+            if let Some(work) = &mut self.work.guided {
+                work.proposal_micros += now_micros().saturating_sub(start.unwrap());
+            }
+            let Some((address, origin)) = proposal else {
                 self.stop("mutation_exhausted");
                 return Ok(());
             };
@@ -371,7 +528,27 @@ impl Session {
                 Some(mind) => mind.replace_address(address.clone()),
                 None => self.workspace = Some(BabelMind::new(address.clone())),
             }
-            let profile = evaluate(self.workspace.as_ref().unwrap(), &self.suite);
+            let mind = self.workspace.as_ref().unwrap();
+            let profile = if self.config.guided.is_some() {
+                v2::evaluate_discovery(mind, &self.suite)
+            } else {
+                evaluate(mind, &self.suite)
+            };
+            let mut result = Score::from(&profile);
+            if let Some(config) = &self.config.guided {
+                result.fitness = Some(score(&profile, config));
+            }
+            if let Origin::Mutation {
+                parent,
+                adaptive: Some(edit),
+                ..
+            } = &origin
+            {
+                self.adaptive.observe(
+                    edit.operator,
+                    result.value() > self.records[*parent].score.value(),
+                );
+            }
             debug_assert_eq!(profile.inference_calls, self.cost);
             let index = self.records.len();
             let root = match &origin {
@@ -384,12 +561,16 @@ impl Session {
                 generation: self.generation,
                 root,
                 origin,
-                score: Score::from(&profile),
+                score: result,
             });
             self.work.models += 1;
             self.work.inference_calls += profile.inference_calls;
             self.work.tasks += profile.task_count;
             self.work.target_bytes += profile.target_bytes;
+            if let Some(work) = &mut self.work.guided {
+                work.prompt_bytes += self.guided_cost.0;
+                work.processed_tokens += self.guided_cost.1;
+            }
             let candidate = Candidate {
                 index,
                 address: Rc::new(address),
@@ -402,14 +583,14 @@ impl Session {
                 self.best = Some(candidate.clone());
                 self.best_profile = Some(profile);
             }
-            self.sum += self.records[index].score.mean_log_probability;
-            if self.config.method == Method::Evolution {
+            self.sum += self.records[index].score.value();
+            if self.config.method.population() {
                 self.next.push(candidate);
                 self.next
                     .sort_by(|a, b| self.records[a.index].rank(&self.records[b.index]));
                 self.next.truncate(self.config.parents);
             }
-            if self.config.method == Method::Evolution
+            if self.config.method.population()
                 && self.generation > 0
                 && self.slot == self.config.elites
             {
@@ -432,7 +613,7 @@ impl Session {
             generation: self.generation,
             members: self.slot,
             mean: self.sum / self.slot as f64,
-            best: best.mean_log_probability,
+            best: best.value(),
             best_exact: best.exact_rate,
             calls: self.work.inference_calls,
         });
@@ -441,12 +622,12 @@ impl Session {
     fn finish_generation(&mut self) {
         self.record_generation();
         let best = &self.records[self.best.as_ref().unwrap().index].score;
-        self.stale = if best.mean_log_probability > self.generation_start_best {
+        self.stale = if best.value() > self.generation_start_best {
             0
         } else {
             self.stale + 1
         };
-        self.generation_start_best = best.mean_log_probability;
+        self.generation_start_best = best.value();
         self.generation += 1;
         if self.generation >= self.config.generations {
             self.stop("generation_limit");
@@ -457,12 +638,97 @@ impl Session {
         self.parents = std::mem::take(&mut self.next);
         self.slot = 0;
         self.sum = 0.;
-        if !self.stopped() && self.config.method == Method::Evolution {
+        if !self.stopped() && self.config.method.population() {
             for elite in self.parents.iter().take(self.config.elites) {
                 self.next.push(elite.clone());
-                self.sum += self.records[elite.index].score.mean_log_probability;
+                self.sum += self.records[elite.index].score.value();
                 self.slot += 1;
             }
         }
+    }
+}
+
+const CHECKPOINT_FORMAT: &str = "library-of-minds-guided-checkpoint-v1";
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Checkpoint {
+    format: String,
+    config: Config,
+    starts: Vec<String>,
+    models: u32,
+    winner_id: Option<String>,
+    sequence_sha256: String,
+    elapsed_ms: u32,
+    previous_replay_calls: u32,
+}
+
+fn sequence_digest(records: &[Record]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut digest = Sha256::new();
+    for record in records {
+        digest.update(record.id.as_bytes());
+    }
+    format!("{:x}", digest.finalize())
+}
+
+impl Session {
+    pub fn checkpoint(&self, elapsed_ms: u32) -> Result<String, String> {
+        if self.config.guided.is_none() || self.stopped() {
+            return Err("Pause an active guided search before saving a checkpoint.".into());
+        }
+        let checkpoint = Checkpoint {
+            format: CHECKPOINT_FORMAT.into(),
+            config: self.config.clone(),
+            starts: self.starts.iter().map(BabelAddress::to_hex).collect(),
+            models: self.work.models,
+            winner_id: self.best.as_ref().map(|b| self.records[b.index].id.clone()),
+            sequence_sha256: sequence_digest(&self.records),
+            elapsed_ms: self.work.elapsed_ms.max(elapsed_ms),
+            previous_replay_calls: self.work.guided.as_ref().unwrap().resumed_calls,
+        };
+        serde_json::to_string(&checkpoint).map_err(|e| e.to_string())
+    }
+
+    /// The bounded prefix is recomputed to restore the adaptive state without trusting imported scores.
+    pub fn resume_checkpoint(text: &str) -> Result<Self, String> {
+        if text.len() > 3 * ADDRESS_BYTES {
+            return Err("Guided checkpoint exceeds the file limit.".into());
+        }
+        let Checkpoint {
+            format,
+            config,
+            starts,
+            models,
+            winner_id,
+            sequence_sha256,
+            elapsed_ms,
+            previous_replay_calls,
+        } = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        if format != CHECKPOINT_FORMAT || config.guided.is_none() || elapsed_ms >= config.time_ms {
+            return Err("Unsupported, expired or finished guided checkpoint.".into());
+        }
+        let starts = starts
+            .iter()
+            .map(|hex| BabelAddress::from_hex(hex).map_err(|e| e.to_string()))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut session = Self::new(config, starts)?;
+        if models >= session.config.max_calls / session.cost {
+            return Err("Checkpoint exceeds the configured discovery budget.".into());
+        }
+        while session.work.models < models && !session.stopped() {
+            session.step(0)?;
+        }
+        if session.work.models != models
+            || session.stopped()
+            || sequence_digest(&session.records) != sequence_sha256
+            || session.best.as_ref().map(|b| &session.records[b.index].id) != winner_id.as_ref()
+        {
+            return Err("Checkpoint does not reproduce the saved search state.".into());
+        }
+        session.work.guided.as_mut().unwrap().resumed_calls =
+            previous_replay_calls.saturating_add(session.work.inference_calls);
+        session.update_elapsed(elapsed_ms);
+        Ok(session)
     }
 }

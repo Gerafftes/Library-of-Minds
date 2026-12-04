@@ -19,6 +19,8 @@ pub enum MutationMethod {
     Bias,
     LayerNorm,
     Sparsity,
+    Tensor,
+    Block,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -131,6 +133,14 @@ pub(crate) fn try_mutate(
         let layer = layers[rng.below(layers.len())];
         selected.retain(|t| t.layer == layer);
     }
+    if matches!(
+        config.method,
+        MutationMethod::Tensor | MutationMethod::Block
+    ) {
+        let tensor = selected[rng.below(selected.len())];
+        selected.clear();
+        selected.push(tensor);
+    }
     let scope: usize = selected.iter().map(|t| t.count).sum();
     let requested = match config.method {
         MutationMethod::Single => 1,
@@ -139,7 +149,11 @@ pub(crate) fn try_mutate(
             .min(config.max_changes),
     };
     let positions = selected.iter().flat_map(|t| t.range());
-    let indices = if config.method == MutationMethod::Sparsity {
+    let indices = if config.method == MutationMethod::Block {
+        let len = requested.min(scope);
+        let start = selected[0].start + rng.below(scope - len + 1);
+        (start..start + len).collect()
+    } else if config.method == MutationMethod::Sparsity {
         let eligible = positions.filter(|&index| {
             let code = parent.as_bytes()[index] as i8;
             code != 0 && code.unsigned_abs() <= config.strength

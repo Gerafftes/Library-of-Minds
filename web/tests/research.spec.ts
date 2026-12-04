@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./#/research')
@@ -173,4 +174,56 @@ test('remembers held-out exposure from a version-one research database', async (
   } finally {
     await legacy.close()
   }
+})
+
+test('guided search combines task families and assesses an exported frozen winner', async ({ page }) => {
+  await page.getByRole('button', { name: 'Guided Search', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Logic', exact: true }).check()
+  await page.locator('#lab-guided-rounds').fill('2')
+  await page.locator('#lab-calls').fill('84')
+  await page.locator('#lab-fitness').selectOption('balanced')
+  await page.locator('#lab-guided-start').click()
+  await expect(page.locator('#lab-status')).toContainText('Guided search frozen')
+  await expect(page.locator('#lab-result')).toContainText('Benchmark V2 discovery')
+  await page.locator('#lab-test').click()
+  await expect(page.locator('#lab-assessment')).toContainText('Extrapolation')
+  await expect(page.locator('#lab-assessment tbody tr')).toHaveCount(6)
+  const download = page.waitForEvent('download')
+  await page.locator('#lab-export').click()
+  const file = await (await download).path()
+  await page.locator('#lab-import').setInputFiles(file!)
+  await expect(page.locator('#lab-result')).toContainText('Imported · unverified')
+  await page.locator('#lab-open').click()
+  await expect(page.locator('#babel-model-id')).toHaveText(/^[0-9a-f]{64}$/)
+})
+
+test('sensitivity lab compares a controlled intervention and opens its child', async ({ page }) => {
+  await page.getByRole('button', { name: 'Sensitivity Lab' }).click()
+  await page.locator('#lab-sensitivity-scope').selectOption('attention')
+  await page.locator('#lab-sensitivity-operation').selectOption('coordinate')
+  await page.locator('#lab-sensitivity-run').click()
+  await expect(page.locator('#lab-sensitivity-result')).toContainText('Changed Q8 weights 1')
+  await expect(page.locator('#lab-sensitivity-result tbody tr')).toHaveCount(2)
+  await page.locator('#lab-sensitivity-open').click()
+  await expect(page.locator('#babel-model-id')).toHaveText(/^[0-9a-f]{64}$/)
+})
+
+test('reference checkpoints keep trained provenance through quantization and guided search', async ({ page }) => {
+  const checkpoint = execFileSync('python3', ['-c',
+    'from zipfile import ZipFile; import sys; sys.stdout.buffer.write(ZipFile(sys.argv[1]).read("reference/character.safetensors"))',
+    '../docs/results/phase6-guided-discovery.zip'])
+  await page.getByRole('button', { name: 'Reference Lab' }).click()
+  await page.locator('#lab-reference-file').setInputFiles({
+    name: 'character.safetensors', mimeType: 'application/octet-stream', buffer: checkpoint,
+  })
+  await page.locator('#lab-reference-compare').click()
+  await expect(page.locator('#lab-reference-result')).toContainText('Trained · Character')
+  await expect(page.locator('#lab-reference-result tbody')).toContainText('FP32')
+  await expect(page.locator('#lab-reference-result tbody')).toContainText('Q8')
+  await page.getByRole('button', { name: 'Guided Search', exact: true }).click()
+  await page.locator('#lab-guided-method').selectOption('reference_guided')
+  await page.locator('#lab-guided-rounds').fill('1')
+  await page.locator('#lab-calls').fill('4')
+  await page.locator('#lab-guided-start').click()
+  await expect(page.locator('#lab-result')).toContainText('Reference-guided · trained root')
 })

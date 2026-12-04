@@ -15,6 +15,7 @@ pub enum Family {
     Copy,
     Language,
     Instruction,
+    Combined,
 }
 
 impl Family {
@@ -34,6 +35,7 @@ impl Family {
             Self::Character | Self::Logic | Self::Language => 2,
             Self::Pattern | Self::Copy | Self::Instruction => 4,
             Self::Sequence | Self::Arithmetic => 10,
+            Self::Combined => 4,
         }
     }
 }
@@ -72,6 +74,9 @@ fn shuffle<T>(values: &mut [T], mut state: u64) {
 
 /// Each round visits every target class once. Sample input variants without replacement.
 pub fn tasks(family: Family, split: Split, seed: u32, rounds: u32) -> Result<Vec<Task>, String> {
+    if family == Family::Combined {
+        return Err("Combined tasks require benchmark V2.".into());
+    }
     if !(1..=MAX_ROUNDS).contains(&rounds) {
         return Err(format!("Benchmark rounds must be in 1..={MAX_ROUNDS}."));
     }
@@ -115,6 +120,7 @@ fn example(
     let marker =
         char::from(b"abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_!"[variant]);
     match family {
+        Family::Combined => unreachable!("V1 never generates combined tasks"),
         Family::Character => {
             let ch = letters[class];
             let prompt = match split {

@@ -1,7 +1,7 @@
 use super::{Config, ENGINE_VERSION, Generation, MAX_ARCHIVE_BYTES, Session, Work};
 use crate::babel::{self, BabelAddress, BabelMind};
 use crate::benchmark::{
-    BENCHMARK_VERSION, GENERATOR_VERSION, Profile, Split, confirmed, evaluate, tasks,
+    BENCHMARK_VERSION, GENERATOR_VERSION, Profile, Split, confirmed, evaluate, tasks, v2,
 };
 use crate::research_weights::{
     Change, DISTRIBUTION_VERSION, Distribution, MUTATION_VERSION, generate, mutate,
@@ -27,7 +27,16 @@ pub enum Origin {
         parent: usize,
         seed: u32,
         changes: Vec<Change>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        adaptive: Option<AdaptiveEdit>,
     },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdaptiveEdit {
+    pub operator: usize,
+    pub mutation: crate::research_weights::MutationConfig,
 }
 
 impl Origin {
@@ -49,6 +58,8 @@ pub struct Score {
     pub constant_exact_rate: f64,
     pub random_exact_rate: f64,
     pub shuffled_exact_rate: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fitness: Option<f64>,
 }
 
 impl From<&Profile> for Score {
@@ -62,7 +73,14 @@ impl From<&Profile> for Score {
             constant_exact_rate: p.constant_exact_rate,
             random_exact_rate: p.random_exact_rate,
             shuffled_exact_rate: p.shuffled_exact_rate,
+            fitness: None,
         }
+    }
+}
+
+impl Score {
+    pub fn value(&self) -> f64 {
+        self.fitness.unwrap_or(self.mean_log_probability)
     }
 }
 
@@ -79,8 +97,8 @@ impl Record {
     pub(super) fn rank(&self, other: &Self) -> Ordering {
         other
             .score
-            .mean_log_probability
-            .total_cmp(&self.score.mean_log_probability)
+            .value()
+            .total_cmp(&self.score.value())
             .then_with(|| self.id.cmp(&other.id))
     }
 }
@@ -121,8 +139,20 @@ pub struct Archive {
     pub winner_hex: Option<String>,
     pub discovery: Option<Profile>,
     pub assessment: Option<Assessment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guided_assessment: Option<GuidedAssessment>,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct GuidedAssessment {
+    pub seed: u32,
+    pub rounds: u32,
+    pub comparisons: u32,
+    pub exploratory: bool,
+    pub results: Vec<v2::ResultV2>,
+}
+
+const GUIDED_FORMAT: &str = "library-of-minds-guided-experiment-v2";
 const FORMAT: &str = "library-of-minds-experiment-v1";
 const SELECTION: &str = "discovery-mean-target-logp-desc-model-id-asc-v1";
 const ARCH: [usize; 7] = [
@@ -135,6 +165,28 @@ const ARCH: [usize; 7] = [
     FEEDFORWARD_DIM,
 ];
 
+fn versions(config: &Config) -> [&'static str; 6] {
+    if config.guided.is_some() {
+        [
+            GUIDED_FORMAT,
+            "guided-research-engine-v2",
+            v2::VERSION,
+            v2::GENERATOR,
+            crate::guided::adaptive_mutation::VERSION,
+            crate::guided::FITNESS_VERSION,
+        ]
+    } else {
+        [
+            FORMAT,
+            ENGINE_VERSION,
+            BENCHMARK_VERSION,
+            GENERATOR_VERSION,
+            MUTATION_VERSION,
+            SELECTION,
+        ]
+    }
+}
+
 impl Session {
     /// Consume the search so no held-out result can ever flow back into selection.
     pub fn finish(mut self, runtime: String) -> Result<Archive, String> {
@@ -144,16 +196,17 @@ impl Session {
         let reason = self
             .reason
             .ok_or("Freeze the search before testing a finalist.")?;
+        let [format, engine, benchmark, generator, mutation, selection] = versions(&self.config);
         Ok(Archive {
-            format: FORMAT.into(),
-            engine_version: ENGINE_VERSION.into(),
-            benchmark_version: BENCHMARK_VERSION.into(),
-            generator_version: GENERATOR_VERSION.into(),
+            format: format.into(),
+            engine_version: engine.into(),
+            benchmark_version: benchmark.into(),
+            generator_version: generator.into(),
             address_version: babel::ADDRESS_VERSION.into(),
-            mutation_version: MUTATION_VERSION.into(),
+            mutation_version: mutation.into(),
             sampler_version: DISTRIBUTION_VERSION.into(),
             architecture: ARCH,
-            selection: SELECTION.into(),
+            selection: selection.into(),
             runtime,
             config: self.config,
             input_lineages: self.input_lineages,
@@ -166,6 +219,7 @@ impl Session {
             winner_hex: self.best.map(|c| c.address.to_hex()),
             discovery: self.best_profile,
             assessment: None,
+            guided_assessment: None,
         })
     }
 }
@@ -187,14 +241,20 @@ impl Archive {
     }
 
     fn validate(&self) -> Result<(), String> {
-        if self.format != FORMAT
+        let actual = [
+            &self.format[..],
+            &self.engine_version,
+            &self.benchmark_version,
+            &self.generator_version,
+            &self.mutation_version,
+            &self.selection,
+        ];
+        let guided = self.config.guided.is_some();
+        if actual != versions(&self.config)
             || self.address_version != babel::ADDRESS_VERSION
-            || self.engine_version != ENGINE_VERSION
-            || self.benchmark_version != BENCHMARK_VERSION
-            || self.generator_version != GENERATOR_VERSION
             || self.sampler_version != DISTRIBUTION_VERSION
-            || self.mutation_version != MUTATION_VERSION
-            || self.selection != SELECTION
+            || (guided && self.assessment.is_some())
+            || (!guided && self.guided_assessment.is_some())
             || self.architecture != ARCH
         {
             return Err("Unsupported research archive version or model architecture.".into());
@@ -210,22 +270,22 @@ impl Archive {
         {
             return Err("Inconsistent experiment counts or winner.".into());
         }
-        let suite = tasks(
-            self.config.family,
-            Split::Discovery,
-            self.config.benchmark_seed,
-            self.config.rounds,
-        )?;
+        let suite = self.config.discovery_tasks()?;
         let expected_calls =
             u64::from(crate::benchmark::inference_budget(&suite)) * u64::from(self.work.models);
         if u64::from(self.work.inference_calls) != expected_calls
-            || (self.winner.is_none() && self.assessment.is_some())
+            || (self.winner.is_none()
+                && (self.assessment.is_some() || self.guided_assessment.is_some()))
+            || self.work.guided.is_some() != guided
         {
             return Err("Work counters or test status disagree with the task suite.".into());
         }
-        for source in &self.supplied_hex {
-            BabelAddress::from_hex(source).map_err(|e| e.to_string())?;
-        }
+        let starts = self
+            .supplied_hex
+            .iter()
+            .map(|hex| BabelAddress::from_hex(hex).map_err(|e| e.to_string()))
+            .collect::<Result<Vec<_>, _>>()?;
+        self.config.validate_starts(&starts)?;
         let mut slots = HashSet::new();
         for start in &self.input_lineages {
             if !slots.insert(start.slot)
@@ -244,14 +304,27 @@ impl Archive {
                 || !ids.insert(&node.id)
                 || node.root > i
                 || node.generation >= self.config.generations
+                || guided != node.score.fitness.is_some()
             {
                 return Err("Invalid model identity or generation.".into());
             }
             match &node.origin {
                 Origin::Mutation {
-                    parent, changes, ..
+                    parent,
+                    changes,
+                    adaptive,
+                    ..
                 } => {
-                    if *parent >= i
+                    let adaptive_valid = match adaptive {
+                        Some(edit) => {
+                            self.config.method.adaptive()
+                                && edit.operator < 3
+                                && edit.mutation.validate().is_ok()
+                        }
+                        None => !self.config.method.adaptive(),
+                    };
+                    if !adaptive_valid
+                        || *parent >= i
                         || self.records[*parent].root != node.root
                         || self.records[*parent].generation >= node.generation
                         || changes.is_empty()
@@ -290,14 +363,14 @@ impl Archive {
             let discovery = self.discovery.as_ref().unwrap();
             let matches_profile = |p: &Profile, split, seed| {
                 p.model_id == self.records[i].id
-                    && p.family == Some(self.config.family)
+                    && (guided || p.family == Some(self.config.family))
                     && p.split == Some(split)
-                    && p.benchmark_version == BENCHMARK_VERSION
-                    && p.generator_version == GENERATOR_VERSION
+                    && p.benchmark_version == self.benchmark_version
+                    && p.generator_version == self.generator_version
                     && p.examples.len() == p.task_count as usize
                     && p.examples.iter().all(|e| {
                         e.task.split == split
-                            && e.task.family == self.config.family
+                            && (guided || e.task.family == self.config.family)
                             && e.task.seed == seed
                             && e.task.target.len() == e.generated.len()
                     })
@@ -322,6 +395,9 @@ impl Archive {
                 })
             {
                 return Err("Profiles do not belong to this winner and these splits.".into());
+            }
+            if let Some(assessment) = &self.guided_assessment {
+                self.validate_guided_assessment(assessment, &suite, &self.records[i].id)?;
             }
             if self.restore(i)? != expected {
                 return Err("Winner address differs from its lineage.".into());
@@ -359,10 +435,19 @@ impl Archive {
             return Err("Root identity mismatch.".into());
         }
         for child in path.into_iter().rev() {
-            let Origin::Mutation { seed, changes, .. } = &self.records[child].origin else {
+            let Origin::Mutation {
+                seed,
+                changes,
+                adaptive,
+                ..
+            } = &self.records[child].origin
+            else {
                 unreachable!()
             };
-            let (next, actual) = mutate(&address, &self.config.mutation, u64::from(*seed))?;
+            let config = adaptive
+                .as_ref()
+                .map_or(&self.config.mutation, |edit| &edit.mutation);
+            let (next, actual) = mutate(&address, config, u64::from(*seed))?;
             if &actual != changes || next.model_id() != self.records[child].id {
                 return Err("Mutation replay mismatch.".into());
             }
@@ -391,6 +476,9 @@ impl Archive {
         benchmark_seed: u32,
         exploratory: bool,
     ) -> Result<&Assessment, String> {
+        if self.config.guided.is_some() {
+            return Err("Use a benchmark V2 assessment design for guided runs.".into());
+        }
         if self.assessment.is_some() || finalists == 0 {
             return Err(
                 "Assessment requires an untested frozen winner and a positive finalist count."
@@ -409,6 +497,118 @@ impl Archive {
             held_out,
             finalists,
             confirmed: passed,
+        }))
+    }
+}
+
+impl Archive {
+    fn guided_suites(&self, seed: u32, rounds: u32) -> Result<Vec<v2::Suite>, String> {
+        let guided = self
+            .config
+            .guided
+            .as_ref()
+            .ok_or("Expected a V2 archive.")?;
+        Ok(guided
+            .families
+            .iter()
+            .flat_map(|&family| {
+                [
+                    v2::Partition::Validation,
+                    v2::Partition::Interpolation,
+                    v2::Partition::Extrapolation,
+                ]
+                .map(|partition| v2::Suite {
+                    family,
+                    partition,
+                    seed,
+                    rounds,
+                })
+            })
+            .collect())
+    }
+
+    fn validate_guided_assessment(
+        &self,
+        a: &GuidedAssessment,
+        discovery: &[crate::benchmark::Task],
+        id: &str,
+    ) -> Result<(), String> {
+        let suites = self.guided_suites(a.seed, a.rounds)?;
+        if a.results.len() != suites.len() || a.comparisons < suites.len() as u32 {
+            return Err("Incomplete V2 assessment design.".into());
+        }
+        let tasks = suites
+            .iter()
+            .map(|s| s.tasks())
+            .collect::<Result<Vec<_>, _>>()?;
+        v2::assert_disjoint(std::iter::once(discovery).chain(tasks.iter().map(Vec::as_slice)))?;
+        for ((result, suite), tasks) in a.results.iter().zip(suites).zip(tasks) {
+            v2::preflight(suite, a.comparisons)?;
+            if result.profile.model_id != id
+                || result.suite.family != suite.family
+                || result.suite.partition != suite.partition
+                || result.suite.seed != suite.seed
+                || result.suite.rounds != suite.rounds
+                || result.profile.benchmark_version != v2::VERSION
+                || result.profile.generator_version != v2::GENERATOR
+                || result
+                    .profile
+                    .examples
+                    .iter()
+                    .map(|row| &row.task)
+                    .ne(&tasks)
+                || result
+                    .profile
+                    .examples
+                    .iter()
+                    .any(|row| row.generated.len() != row.task.target.len())
+            {
+                return Err("V2 assessment tasks or model differ from the frozen design.".into());
+            }
+        }
+        Ok(())
+    }
+
+    pub fn assess_guided(
+        &mut self,
+        seed: u32,
+        rounds: u32,
+        comparisons: u32,
+        exploratory: bool,
+    ) -> Result<&GuidedAssessment, String> {
+        if self.guided_assessment.is_some() {
+            return Err("This frozen winner already has a V2 assessment.".into());
+        }
+        let suites = self.guided_suites(seed, rounds)?;
+        if comparisons < suites.len() as u32 {
+            return Err("Count every family and independent split in the correction.".into());
+        }
+        let discovery = self.config.discovery_tasks()?;
+        let tasks = suites
+            .iter()
+            .map(|s| s.tasks())
+            .collect::<Result<Vec<_>, _>>()?;
+        v2::assert_disjoint(
+            std::iter::once(discovery.as_slice()).chain(tasks.iter().map(Vec::as_slice)),
+        )?;
+        for suite in &suites {
+            v2::preflight(*suite, comparisons)?;
+        }
+        let mind = BabelMind::new(self.restore(self.winner.ok_or("Run has no winner.")?)?);
+        let mut results = Vec::new();
+        for suite in suites {
+            let mut result = v2::assess(&mind, suite, comparisons)?;
+            if exploratory {
+                result.qualified = false;
+            }
+            results.push(result);
+        }
+        Ok(self.guided_assessment.insert(GuidedAssessment {
+            seed,
+            rounds,
+            comparisons,
+            exploratory,
+            results,
         }))
     }
 }

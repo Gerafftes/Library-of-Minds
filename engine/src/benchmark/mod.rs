@@ -1,11 +1,13 @@
 //! Versioned byte tasks, raw autoregressive answers, and independent-split controls.
 
 mod tasks;
+pub mod v2;
 pub use tasks::{Family, GENERATOR_VERSION, MAX_ROUNDS, Split, Task, tasks};
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::VOCAB_SIZE;
+use crate::Weights;
 use crate::babel::BabelMind;
 use crate::inference::DecodeContext;
 use crate::rng::splitmix_finalize;
@@ -91,6 +93,10 @@ fn entropy(logits: &[f32; VOCAB_SIZE]) -> f64 {
 }
 
 pub fn evaluate(mind: &BabelMind, tasks: &[Task]) -> Profile {
+    evaluate_weights(&mind.weights, mind.model_id(), tasks)
+}
+
+fn evaluate_weights(weights: &Weights, model_id: &str, tasks: &[Task]) -> Profile {
     let mut raw = DecodeContext::new();
     let mut teacher = None;
     let mut inference_calls = 0;
@@ -103,7 +109,7 @@ pub fn evaluate(mind: &BabelMind, tasks: &[Task]) -> Profile {
             let mut log_sum = 0.0;
             let mut entropy_sum = 0.0;
             for &target_byte in task.target.as_bytes() {
-                let logits = raw.logits(&mind.weights);
+                let logits = raw.logits(weights);
                 inference_calls += 1;
                 if budget == 1 {
                     log_sum = log_probability(&logits, target_byte);
@@ -117,7 +123,7 @@ pub fn evaluate(mind: &BabelMind, tasks: &[Task]) -> Profile {
                 let teacher = teacher.get_or_insert_with(DecodeContext::new);
                 teacher.start(&task.prompt);
                 for &byte in task.target.as_bytes() {
-                    log_sum += log_probability(&teacher.logits(&mind.weights), byte);
+                    log_sum += log_probability(&teacher.logits(weights), byte);
                     inference_calls += 1;
                     teacher.push(byte);
                 }
@@ -132,7 +138,7 @@ pub fn evaluate(mind: &BabelMind, tasks: &[Task]) -> Profile {
             }
         })
         .collect();
-    summarize(mind.model_id(), examples, inference_calls)
+    summarize(model_id, examples, inference_calls)
 }
 
 fn ratio(numerator: usize, denominator: usize) -> f64 {

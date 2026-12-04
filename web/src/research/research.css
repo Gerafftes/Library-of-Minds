@@ -24,3 +24,5 @@
 .lab-tree summary { cursor: pointer; }
 #research-view details { margin: .6rem 0; }
 @media (max-width: 42rem) { .lab-controls { gap: .65rem; } .lab-controls label { flex: 1 1 9rem; } .lab-controls input { width: 100%; } .lab-tabs button { flex: 1 1 40%; } }
+.lab-controls .inline { display: flex; align-items: center; flex: 0 0 auto; align-self: center; }
+.lab-controls .inline input { width: auto; }

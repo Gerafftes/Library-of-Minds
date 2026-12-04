@@ -22,6 +22,9 @@ import type {
   Config,
   Distribution,
   Family,
+  GuidedFamily,
+  InterventionResult,
+  ReferenceResult,
   Method,
   Mutation,
   Profile,
@@ -65,6 +68,14 @@ let busy = false,
   paused = false,
   stopRequested = false
 let assessingBatch = false
+let guidedRunning = false
+let trainedReference: ReferenceResult | undefined
+let sensitivityChild: BabelBytes | undefined
+const browserRuntime = () => JSON.stringify({
+  platform: 'browser/WASM',
+  userAgent: navigator.userAgent,
+  logicalProcessors: navigator.hardwareConcurrency,
+})
 let worker: Worker
 let reply: { op: string; resolve: (value: never) => void; reject: (reason: Error) => void } | undefined
 type RestoredModel = { bytes: BabelBytes; lineage: ModelLineage }
@@ -93,7 +104,14 @@ function setupWorker() {
       const p: Progress = data.value
       el('progress').textContent =
         `Generation ${p.generation} · ${p.work.models} models · ${p.work.inference_calls} calls` +
-        (p.best ? ' · best log P ' + p.best.mean_log_probability.toFixed(4) : '')
+        (p.best?.fitness === undefined
+          ? (p.best ? ' · best log P ' + p.best.mean_log_probability.toFixed(4) : '')
+          : ' · discovery fitness ' + p.best.fitness.toFixed(4)) +
+        (p.operator_counts ? ' · improving mutations ' +
+          p.operator_counts.reduce((sum, op) => sum + op.improvements, 0) : '')
+    } else if (data.op === 'checkpoint') {
+      downloadFile('library-of-minds-guided-checkpoint.json', new Blob([data.value], { type: 'application/json' }))
+      status('Paused search checkpoint exported.')
     } else if (data.op === 'paused' || data.op === 'resumed') {
       paused = data.op === 'paused'
       status(paused ? 'Paused. Active time is frozen.' : 'Search running.')
@@ -156,26 +174,31 @@ function controls() {
   el<HTMLButtonElement>('export-lineage').disabled = busy || !model?.lineage
   el<HTMLButtonElement>('cohort').disabled = busy || !archive?.work.models
   el<HTMLButtonElement>('export-comparison').disabled = busy || !trials.length
-  el<HTMLButtonElement>('test').disabled ||= !!saved?.imported || !!archive?.assessment
+  el<HTMLButtonElement>('test').disabled ||= !!saved?.imported || !!archive?.assessment || !!archive?.guided_assessment
+  el<HTMLButtonElement>('save-checkpoint').disabled = !searching || !paused || !guidedRunning || stopRequested
+  el<HTMLButtonElement>('reference-open').disabled = busy || !trainedReference
+  el<HTMLButtonElement>('reference-export').disabled = busy || !trainedReference
+  el<HTMLButtonElement>('sensitivity-open').disabled = busy || !sensitivityChild
 }
 function showModule(name: string) {
   moduleName = name
-  for (const m of ['benchmark', 'weight', 'evolution', 'experiment']) el(m).hidden = m !== name
+  for (const m of ['benchmark', 'weight', 'evolution', 'reference', 'sensitivity', 'guided', 'experiment']) el(m).hidden = m !== name
   main
     .querySelectorAll<HTMLButtonElement>('[data-module]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.module === name)))
-  const search = name === 'evolution' || name === 'experiment'
-  el('model-source').hidden = name === 'experiment'
-  el('mutation-settings').hidden = name === 'benchmark'
+  const search = ['evolution', 'experiment', 'guided'].includes(name)
+  el('model-source').hidden = ['experiment', 'reference'].includes(name)
+  el('mutation-settings').hidden = !search && name !== 'weight'
   el('search-settings').hidden = !search
-  el('benchmark-settings').hidden = name === 'weight'
+  el('guided-settings').hidden = name !== 'guided' && name !== 'experiment'
+  el('benchmark-settings').hidden = !['benchmark', 'evolution', 'experiment'].includes(name)
   el('run-panel').hidden = !search
   const all = el<HTMLSelectElement>('family').querySelector<HTMLOptionElement>('option[value=all]')!
   all.disabled = search
   if (all.disabled && all.selected) input('family').value = 'character'
   if (location.hash === '#/research')
     document.querySelector<HTMLAnchorElement>('.skip')!.href =
-      name === 'experiment' ? '#lab-seeds' : '#lab-distribution'
+      name === 'experiment' ? '#lab-seeds' : name === 'reference' ? '#lab-reference-file' : '#lab-distribution'
   controls()
 }
 async function choose(bytes: BabelBytes, trail?: ModelLineage) {
@@ -241,14 +264,14 @@ function mutation(): Mutation {
       .filter(Boolean),
   }
 }
-function config(method: Method, seed: number): Config {
+function config(method: Method, seed: number, guided = false): Config {
   return {
     method,
     seed,
     distribution: value('distribution') as Distribution,
     family: value('family') as Family,
     benchmark_seed: number('suite-seed'),
-    rounds: number('rounds'),
+    rounds: number(guided ? 'guided-rounds' : 'rounds'),
     population: number('population'),
     parents: number('parents'),
     elites: number('elites'),
@@ -261,6 +284,23 @@ function config(method: Method, seed: number): Config {
     mutation: mutation(),
   }
 }
+function guidedConfig(method: Method, seed: number): Config {
+  const c = config(method, seed, true)
+  const families = Array.from(main.querySelectorAll<HTMLInputElement>('input[name="guided-family"]:checked'),
+    (field) => field.value as GuidedFamily)
+  const reference = method === 'reference_guided' ? trainedReference : undefined
+  if (method === 'reference_guided' && (!reference || reference.provenance.stage === 'untrained'))
+    throw new Error('Compare a trained checkpoint in Reference Lab to use it as an explicit reference root.')
+  c.guided = { families, fitness: value('fitness'), constant_penalty: number('penalty') }
+  if (reference) c.guided.reference = {
+    model_id: reference.model_id, fp32_weight_hash: reference.provenance.fp32_weight_hash,
+  }
+  c.mutation.method = value('guided-mutation')
+  c.generations = 100000
+  c.patience = 0
+  return c
+}
+
 async function startingPopulation(): Promise<Uint8Array> {
   if (value('start-source') === 'generated_population') return new Uint8Array()
   if (value('start-source') === 'selected_model') return (await selected()).bytes
@@ -280,7 +320,11 @@ function renderArchive() {
   el('feature-label').hidden = true
   const origin = saved.imported
     ? 'Imported · unverified'
-    : a.config.method === 'evolution' || a.config.method === 'hill'
+    : a.config.guided?.reference
+      ? 'Reference-guided · trained root'
+      : a.config.guided
+        ? 'Benchmark V2 discovery'
+        : a.config.method === 'evolution' || a.config.method === 'hill'
       ? 'Targeted optimization · discovery'
       : a.config.method === 'random'
         ? 'Random discovery'
@@ -315,7 +359,11 @@ function renderArchive() {
       node('p', provenance + ' · generation ' + winner.generation + ' · ' + winner.id.slice(0, 16))
     )
   }
-  if (a.history.length) el('result').append(trajectory(a.history))
+  if (w.guided) el('result').append(table(
+    ['Prompt bytes', 'Processed tokens', 'Proposal μs', 'Checkpoint replay calls'],
+    [[w.guided.prompt_bytes, w.guided.processed_tokens, w.guided.proposal_micros, w.guided.resumed_calls]]
+  ))
+  if (a.history.length) el('result').append(trajectory(a.history, !!a.config.guided))
   if (a.discovery) {
     const p = node('div')
     showProfiles(p, [a.discovery])
@@ -337,6 +385,16 @@ function renderArchive() {
               : 'Independently tested · ability not demonstrated'
       )
     )
+  }
+  if (a.guided_assessment) {
+    out.append(node('h4', saved.imported ? 'Imported V2 results · unverified' :
+      a.guided_assessment.exploratory ? 'V2 assessment · published task banks' : 'Frozen V2 assessment'))
+    out.append(table(
+      ['Family', 'Partition', 'Exact', '95% interval', 'Gain over baseline', 'Calls'],
+      a.guided_assessment.results.map((r) => [label(r.suite.family), label(r.suite.partition),
+        pct(r.profile.exact_rate), r.exact_ci95.map(pct).join(' to '), pct(r.advantage_over_baseline),
+        r.profile.inference_calls])
+    ))
   }
   lineage(
     el('lineage'),
@@ -376,23 +434,24 @@ async function persist() {
   await storeRun(saved, number('archive-limit') * 1048576)
   await refreshSaved()
 }
-async function runOne(c: Config, starts: Uint8Array, lineages?: StartingLineage[]) {
+async function runSearch(request: Request, guided: boolean, message: string) {
   searching = true
   paused = false
+  guidedRunning = guided
   controls()
-  status('Running ' + label(c.method) + ' · seed ' + c.seed)
-  const runtime = JSON.stringify({
-    platform: 'browser/WASM',
-    userAgent: navigator.userAgent,
-    logicalProcessors: navigator.hardwareConcurrency,
-  })
+  status(message)
   try {
-    return await rpc<string>({ op: 'start', config: c, starts, runtime, lineages }, 'finished')
+    return await rpc<string>(request, 'finished')
   } finally {
     searching = false
     paused = false
+    guidedRunning = false
     controls()
   }
+}
+function runOne(c: Config, starts: Uint8Array, lineages?: StartingLineage[]) {
+  return runSearch({ op: 'start', config: c, starts, runtime: browserRuntime(), lineages },
+    !!c.guided, 'Running ' + label(c.method) + ' · seed ' + c.seed)
 }
 function trial(a: Archive): Trial {
   const w = a.work
@@ -408,12 +467,18 @@ function trial(a: Archive): Trial {
     memory: w.peak_accounted_bytes,
     best: a.discovery!.mean_log_probability,
     exact: a.discovery!.exact_rate,
-    assessment: !a.assessment ? 'untested' : a.assessment.exploratory ? 'exploratory' : 'independent',
+    assessment: a.guided_assessment ? 'published task banks' : !a.assessment ? 'untested' :
+      a.assessment.exploratory ? 'exploratory' : 'independent',
     held: a.assessment?.held_out.exact_rate ?? null,
+    interpolation: a.guided_assessment?.results.filter((r) => r.suite.partition === 'interpolation')
+      .map((r) => `${label(r.suite.family)} ${pct(r.profile.exact_rate)}`).join(' / '),
+    extrapolation: a.guided_assessment?.results.filter((r) => r.suite.partition === 'extrapolation')
+      .map((r) => `${label(r.suite.family)} ${pct(r.profile.exact_rate)}`).join(' / '),
+    fitness: a.winner == null ? undefined : a.records[a.winner].score.fitness,
     history: a.history,
   }
 }
-async function compare() {
+async function compare(guided = false) {
   const entries = value('seeds')
     .split(',')
     .map((s) => s.trim())
@@ -429,10 +494,12 @@ async function compare() {
   trials = []
   stopRequested = false
   const ids: string[] = []
+  const methods: Method[] = guided ? ['random', 'evolution', 'adaptive_hill', 'adaptive_evolution'] :
+    ['random', 'structured', 'hill', 'evolution']
   for (const seed of seeds)
-    for (const method of ['random', 'structured', 'hill', 'evolution'] as const) {
+    for (const method of methods) {
       if (stopRequested) return
-      const c = config(method, seed)
+      const c = guided ? guidedConfig(method, seed) : config(method, seed)
       Object.assign(c, {
         population: 8,
         parents: 2,
@@ -461,8 +528,10 @@ async function compare() {
   // Selection for every arm is frozen before opening the first held-out suite.
   assessingBatch = true
   controls()
-  const exploratory = await markTestExposure(archive!.generator_version, archive!.config.family)
-  status('Testing frozen finalists on independent tasks.')
+  const exploratory = guided || await markTestExposure(archive!.generator_version, archive!.config.family)
+  const comparisonCount = ids.length * 3 * (archive!.config.guided?.families.length ?? 1)
+  const benchmarkSeed = archive!.config.benchmark_seed
+  status(guided ? 'Testing frozen finalists on published V2 task banks.' : 'Testing frozen finalists on independent tasks.')
   for (const [i, id] of ids.entries()) {
     if (stopRequested) {
       status('Comparison testing stopped. Completed assessments are saved.')
@@ -472,14 +541,9 @@ async function compare() {
     if (!entry) throw new Error('A comparison archive is unavailable.')
     display(
       await rpc<string>(
-        {
-          op: 'assess',
-          text: entry.text,
-          rounds: 32,
-          finalists: ids.length,
-          exploratory,
-          seed: archive!.config.benchmark_seed,
-        },
+        guided
+          ? { op: 'assessGuided', text: entry.text, comparisons: comparisonCount, exploratory, seed: benchmarkSeed }
+          : { op: 'assess', text: entry.text, rounds: 32, finalists: ids.length, exploratory, seed: benchmarkSeed },
         'assessed'
       ),
       false,
@@ -621,7 +685,92 @@ export function openResearch() {
     await persist()
     status('Search frozen · ' + label(archive!.stop_reason) + '.')
   })
-  on('compare', compare)
+  on('compare', () => compare())
+  on('compare-guided', () => compare(true))
+  on('guided-start', async () => {
+    stopRequested = false
+    const c = guidedConfig(value('guided-method') as Method, number('guided-seed'))
+    if (c.method === 'layer_guided') c.mutation.tensors = await rpc<string[]>(
+      { op: 'tensorScope', scope: value('guided-scope') }, 'tensorScope')
+    const starts = c.guided?.reference ? parseBabelHex(trainedReference!.hex) : new Uint8Array()
+    const text = await runOne(c, starts)
+    display(text, false)
+    await persist()
+    status('Guided search frozen · ' + label(archive!.stop_reason) + '.')
+  })
+  input('guided-checkpoint').onchange = () => void action(async () => {
+    const file = input('guided-checkpoint').files?.[0]
+    input('guided-checkpoint').value = ''
+    if (!file) return
+    if (file.size > 324864) throw new Error('Checkpoint exceeds the file limit.')
+    stopRequested = false
+    const text = await runSearch({ op: 'resumeCheckpoint', text: await file.text(), runtime: browserRuntime() },
+      true, 'Replaying the saved search prefix and resuming.')
+    display(text, false)
+    await persist()
+    status('Resumed search frozen · ' + label(archive!.stop_reason) + '.')
+  })
+  el('save-checkpoint').onclick = () => worker.postMessage({ op: 'checkpoint' })
+  input('reference-file').onchange = () => {
+    trainedReference = undefined
+    el('reference-result').replaceChildren()
+    controls()
+  }
+  async function compareReference(benchmark: boolean) {
+    const file = input('reference-file').files?.[0]
+    if (!file || file.size > 498688) throw new Error('Choose a versioned FP32 reference checkpoint.')
+    const result = await rpc<ReferenceResult>({
+      op: 'reference', bytes: new Uint8Array(await file.arrayBuffer()),
+      prompt: value('reference-prompt'), maxBytes: number('reference-bytes'),
+      suite: benchmark ? { family: value('reference-family') as GuidedFamily, partition: 'validation',
+        seed: 6201, rounds: 64 } : undefined,
+    }, 'reference')
+    trainedReference = result
+    const out = el('reference-result')
+    const checksum = node('p', 'FP32 weight checksum ' + result.provenance.fp32_weight_hash)
+    const modelId = node('p', 'Babel model ID ' + result.model_id)
+    checksum.className = modelId.className = 'lab-id'
+    out.replaceChildren(node('h4', label(result.provenance.stage) +
+      (result.provenance.family ? ' · ' + label(result.provenance.family) : ' initialization')),
+      checksum, modelId,
+      table(['Format', 'Greedy bytes (hex)'], [['FP32', hexBytes(result.fp32, ' ')], ['Q8', hexBytes(result.q8, ' ')]]))
+    if (result.assessment) {
+      const [fp32, q8] = result.assessment
+      out.append(table(['Validation', 'Exact', '95% interval', 'Target log P'],
+        [['FP32', fp32], ['Q8', q8]].map(([label, row]) => {
+          const r = row as typeof fp32
+          return [label as string, pct(r.profile.exact_rate), r.exact_ci95.map(pct).join(' to '),
+            r.profile.mean_log_probability.toFixed(4)]
+        })))
+    }
+    status('FP32 and Q8 compared locally.')
+  }
+  on('reference-compare', () => compareReference(false))
+  on('reference-validate', () => compareReference(true))
+  on('reference-open', async () => openResearchModel(parseBabelHex(trainedReference!.hex)))
+  on('reference-export', async () => downloadFile(trainedReference!.model_id + '.hex',
+    new Blob([trainedReference!.hex], { type: 'text/plain' })))
+  on('sensitivity-open', async () => openResearchModel(sensitivityChild!))
+  on('sensitivity-run', async () => {
+    const operation = value('sensitivity-operation')
+    const ref = trainedReference && trainedReference.provenance.stage !== 'untrained'
+      ? parseBabelHex(trainedReference.hex) : undefined
+    const referenceParent = value('sensitivity-source') === 'imported_reference'
+    if ((referenceParent || operation === 'transplant') && !ref)
+      throw new Error('Compare a trained model in Reference Lab first.')
+    const bytes = referenceParent ? ref! : (await selected()).bytes
+    const result = await rpc<InterventionResult>({
+      op: 'intervention', bytes, donor: operation === 'transplant' ? ref! : new Uint8Array(),
+      config: { scope: value('sensitivity-tensor').trim() || value('sensitivity-scope'),
+        operation, family: value('sensitivity-family') as GuidedFamily, seed: number('sensitivity-seed') },
+    }, 'intervention')
+    const out = el('sensitivity-result')
+    showProfiles(out, [result.before, result.after])
+    out.prepend(node('h4', (referenceParent || operation === 'transplant' ? 'Reference-assisted · ' : '') +
+      'Changed Q8 weights ' + result.changed), node('p', 'The parent appears first.'))
+    sensitivityChild = parseBabelHex(result.hex)
+    status('Sensitivity comparison complete.')
+  })
   on('export-comparison', async () => {
     const fields = [
       'method',
@@ -636,6 +785,9 @@ export function openResearch() {
       'exact',
       'assessment',
       'held',
+      'interpolation',
+      'extrapolation',
+      'fitness',
     ] as const
     const csv =
       [fields.join(','), ...trials.map((t) => fields.map((k) => t[k] ?? '').join(','))].join('\n') + '\n'
@@ -731,20 +883,18 @@ export function openResearch() {
   })
   on('test', async () => {
     const text = await rpc<string>(
-      {
-        op: 'assess',
-        text: saved!.text,
-        rounds: 32,
-        finalists: 1,
-        seed: number('test-seed'),
-        exploratory: await markTestExposure(archive!.generator_version, archive!.config.family),
-      },
+      archive!.config.guided
+        ? { op: 'assessGuided', text: saved!.text, comparisons: archive!.config.guided.families.length * 3,
+            exploratory: true, seed: number('test-seed') }
+        : { op: 'assess', text: saved!.text, rounds: 32, finalists: 1, seed: number('test-seed'),
+            exploratory: await markTestExposure(archive!.generator_version, archive!.config.family) },
       'assessed'
     )
     display(text, false, saved!.id)
     await persist()
     status(
-      archive!.assessment?.exploratory ? 'Exploratory retest complete.' : 'Independent assessment complete.'
+      archive!.guided_assessment ? 'Published V2 task banks assessed.' :
+        archive!.assessment?.exploratory ? 'Exploratory retest complete.' : 'Independent assessment complete.'
     )
   })
   on('replay', async () => {
@@ -764,6 +914,7 @@ export function openResearch() {
       actual.records.every(
         (r, i) =>
           r.id === old.records[i].id &&
+          Math.abs((r.score.fitness ?? 0) - (old.records[i].score.fitness ?? 0)) < 1e-10 &&
           Math.abs(r.score.mean_log_probability - old.records[i].score.mean_log_probability) < 1e-10 &&
           r.score.exact_rate === old.records[i].score.exact_rate
       )

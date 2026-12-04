@@ -16,9 +16,43 @@ export const distributions = [
   'layer_specific',
   'v1',
 ] as const
+export const guidedFamilies = ['character', 'copy', 'pattern', 'arithmetic', 'logic', 'combined'] as const
+export const tensorScopes = ['token_embedding', 'position_embedding', 'attention', 'feedforward', 'layer_norm', 'biases', 'output_head', 'block_0', 'block_1'] as const
 export type Family = (typeof families)[number]
+export type GuidedFamily = (typeof guidedFamilies)[number]
+export type ReferenceOrigin = { model_id: string; fp32_weight_hash: string }
+export interface SuiteV2 {
+  family: GuidedFamily
+  partition: 'validation' | 'interpolation' | 'extrapolation'
+  seed: number
+  rounds: number
+}
+export interface IndependentResult {
+  suite: SuiteV2
+  profile: Profile
+  exact_ci95: [number, number]
+  advantage_over_baseline: number
+  qualified: boolean
+}
+export interface ReferenceResult {
+  provenance: { family: GuidedFamily | null; stage: string; fp32_weight_hash: string }
+  hex: string
+  model_id: string
+  fp32: number[]
+  q8: number[]
+  fp32_logits: number[]
+  q8_logits: number[]
+  assessment: [IndependentResult, IndependentResult] | null
+}
+export interface InterventionResult {
+  before: Profile
+  after: Profile
+  hex: string
+  changed: number
+}
 export type Distribution = (typeof distributions)[number]
-export type Method = 'random' | 'structured' | 'hill' | 'evolution'
+export type Method = 'random' | 'structured' | 'hill' | 'evolution' | 'adaptive_hill' | 'adaptive_evolution'
+  | 'layer_guided' | 'reference_guided'
 export interface Mutation {
   method: string
   rate: number
@@ -43,9 +77,10 @@ export interface Config {
   memory_mib: number
   time_ms: number
   mutation: Mutation
+  guided?: { families: GuidedFamily[]; fitness: string; constant_penalty: number; reference?: ReferenceOrigin }
 }
 export interface Profile {
-  family: Family
+  family: Family | GuidedFamily | null
   split: string
   task_count: number
   inference_calls: number
@@ -70,7 +105,7 @@ export interface NodeRecord {
     seed?: number
     changes?: { index: number; before: number; after: number }[]
   }
-  score: Pick<Profile, 'exact_rate' | 'mean_log_probability'>
+  score: Pick<Profile, 'exact_rate' | 'mean_log_probability'> & { fitness?: number }
 }
 export interface Work {
   models: number
@@ -80,6 +115,7 @@ export interface Work {
   cache_hits: number
   elapsed_ms: number
   peak_accounted_bytes: number
+  guided?: { prompt_bytes: number; processed_tokens: number; proposal_micros: number; resumed_calls: number }
 }
 export interface Generation {
   generation: number
@@ -96,6 +132,7 @@ export interface Progress {
   last_generation: Generation | null
   stop_reason: string | null
   work: Work
+  operator_counts?: { attempts: number; improvements: number }[] | null
 }
 export interface ModelLineage {
   root_id: string
@@ -125,6 +162,7 @@ export interface Archive {
   winner: number | null
   winner_hex: string | null
   discovery: Profile | null
+  guided_assessment?: { results: IndependentResult[]; exploratory: boolean; comparisons: number }
   assessment: {
     validation: Profile
     held_out: Profile
@@ -173,7 +211,12 @@ export type Request =
       rounds: number
     }
   | { op: 'start'; config: Config; starts: Uint8Array; runtime: string; lineages?: StartingLineage[] }
-  | { op: 'pause' | 'resume' | 'stop' }
+  | { op: 'pause' | 'resume' | 'stop' | 'checkpoint' }
+  | { op: 'resumeCheckpoint'; text: string; runtime: string }
+  | { op: 'reference'; bytes: Uint8Array; prompt: string; maxBytes: number; suite?: SuiteV2 }
+  | { op: 'intervention'; bytes: Uint8Array; donor: Uint8Array; config: { scope: string; operation: string; family: GuidedFamily; seed: number } }
+  | { op: 'tensorScope'; scope: string }
+  | { op: 'assessGuided'; text: string; seed: number; comparisons: number; exploratory: boolean }
   | { op: 'readLineage'; text: string }
   | { op: 'import'; text: string }
   | { op: 'cohort'; text: string }
