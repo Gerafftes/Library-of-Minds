@@ -6,11 +6,15 @@
   <a href="docs/reference.md"><img src="https://img.shields.io/badge/reference-Python%203.12%2B-37688c" alt="Python 3.12+ reference app"></a>
 </p>
 
-Pick an address. Your browser uses it to build an untrained transformer. Run it twice with the same address, prompt and settings, and you get the same bytes. The Rust engine runs on your device through WebAssembly.
+<p align="center">Pick an address. Your browser uses it to build an untrained transformer. Run it twice with the same address, prompt and settings, and you get the same bytes. The Rust engine runs on your device through WebAssembly.</p>
 
-[Open the browser app](https://gerafftes.github.io/Library-of-Minds/) · [Info & FAQ](https://gerafftes.github.io/Library-of-Minds/#/info)
+<p align="center">
+  <a href="https://gerafftes.github.io/Library-of-Minds/">Open the browser app</a> · <a href="https://gerafftes.github.io/Library-of-Minds/#/info">Info &amp; FAQ</a>
+</p>
 
-![Explorer running model 226 with the prompt What is 2+2? and its weight heatmap](docs/app.png)
+<p align="center">
+  <img src="docs/app.png" width="520" alt="Explorer running model 226 with the prompt What is 2+2? and its weight heatmap">
+</p>
 
 ## Try model 226
 
