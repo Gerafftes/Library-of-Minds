@@ -1,9 +1,9 @@
 # NumPy RNG notices
 
-The RNG adapts the following NumPy 2.5.5 sources.
+The RNG adapts NumPy 2.5.5 code.
 
-- [SeedSequence](https://github.com/numpy/numpy/blob/v2.5.5/numpy/random/bit_generator.pyx) and [PCG64](https://github.com/numpy/numpy/tree/v2.5.5/numpy/random/src/pcg64) under the MIT license.
-- [Distributions](https://github.com/numpy/numpy/blob/v2.5.5/numpy/random/src/distributions/distributions.c) and [Ziggurat tables](https://github.com/numpy/numpy/blob/v2.5.5/numpy/random/src/distributions/ziggurat_constants.h) under NumPy's BSD 3-Clause license.
+- [SeedSequence](https://github.com/numpy/numpy/blob/v2.5.5/numpy/random/bit_generator.pyx) and [PCG64](https://github.com/numpy/numpy/tree/v2.5.5/numpy/random/src/pcg64) use the MIT license.
+- [Distributions](https://github.com/numpy/numpy/blob/v2.5.5/numpy/random/src/distributions/distributions.c) and [Ziggurat tables](https://github.com/numpy/numpy/blob/v2.5.5/numpy/random/src/distributions/ziggurat_constants.h) use NumPy's BSD 3-Clause license.
 
 ## MIT
 

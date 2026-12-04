@@ -1,6 +1,6 @@
 # Complete Babel
 
-Open **Complete Babel** in Library of Minds. Pick a full random mind, generate one from a short seed, paste a full hexadecimal address or import a `.babel` file. The Explorer can run each model locally and display either its Q8 tensor values or the FP32 values used for inference.
+In Library of Minds, open **Complete Babel**. Pick a random mind, enter a short seed, paste a full hex address or import a `.babel` file. Explorer runs the model locally and shows its Q8 codes or FP32 inference weights.
 
 ## Address spaces
 
@@ -9,11 +9,11 @@ Open **Complete Babel** in Library of Minds. Pick a full random mind, generate o
 | Seed Library | `v1` | 64 bits | The existing NumPy-compatible PCG64 weight stream produces FP32 tensors. |
 | Complete Babel | `babel-q8-v1` | 108,288 bytes | Each signed Q8 code comes directly from the address and decodes to FP32. |
 
-Every byte has 256 values. Interpreting each byte as a signed two's-complement integer is a bijection to the integers −128 through +127. The canonical tensor offsets assign each byte to exactly one parameter, and each scale is a fixed positive power of two. Encoding those decoded FP32 weights therefore reproduces the original bytes exactly. The Cartesian product of the 108,288 byte positions has `256^108288 = 2^866304 ≈ 3.09 × 10^260783` elements. The format covers the product by construction. A practical search checks a small subset.
+Each address byte maps to one parameter. Its 256 values encode signed integers from −128 to +127 in two’s complement. Each scale is a fixed positive power of two, so encoding the decoded FP32 weights recovers every byte. The format covers all `256^108288 = 2^866304 ≈ 3.09 × 10^260783` weight combinations. A practical search samples a small subset.
 
 ## Frozen Q8 tensor order and scales
 
-Tensors use row-major order. Offsets and lengths below are in bytes. Both blocks share the following layout in order, at offsets 24,576 and 58,048. Row indices vary more slowly than column indices.
+Offsets and lengths use bytes. Tensors are row-major, with column indices changing fastest. Both blocks use the same layout at offsets 24,576 and 58,048.
 
 | Tensor or group | Offset | Shape or span | Scale |
 | --- | ---: | --- | ---: |
@@ -41,9 +41,9 @@ Tensors use row-major order. Offsets and lengths below are in bytes. Both blocks
 | `norm2.weight` | 33,344 | 64 | 1/64 |
 | `norm2.bias` | 33,408 | 64 | 1/256 |
 
-Decoding multiplies the signed code by its scale. Conversion divides each v1 weight by the scale, rounds to nearest with ties to even, then clamps the integer to `[−128, 127]`. Saturation counts codes changed by clamping. The conversion displays mean absolute weight error, root mean square error and maximum absolute error. It also compares last-position logits for the same initial prompt and runs greedy decoding independently on both versions. The Q8 result has its own identity.
+Decode by multiplying each signed code by its scale. To convert v1, divide each weight by its scale, round to nearest (ties to even), then clamp to `[−128, 127]`. Saturation counts codes that clamping changes. Conversion reports mean absolute, root mean square and maximum absolute weight errors. It compares last-position logits for the same prompt and runs greedy decoding separately on both models. The Q8 model gets its own identity.
 
-The 128-seed Python audit used seeds 0–123, 829173624, `2^32`, `2^63` and `2^64 − 1`. It checked 13,860,864 weights and found zero saturated codes with these scales.
+The Python audit found zero saturated codes in 13,860,864 weights across 128 seeds (0 through 123, 829173624, `2^32`, `2^63` and `2^64 − 1`).
 
 | Group | Parameters sampled | Largest magnitude | Quantization RMSE |
 | --- | ---: | ---: | ---: |
@@ -52,11 +52,11 @@ The 128-seed Python audit used seeds 0–123, 829173624, `2^32`, `2^63` and `2^6
 | Biases | 188,416 | 0 | 0 |
 | LayerNorm weights | 40,960 | 1 | 0 |
 
-The architecture and FP32 kernels remain the same for both spaces. Fixed Q8 bounds keep attention, the residual stream and LayerNorm arithmetic finite. The argmax uses the same byte ordering as the Seed Library. Different Q8 addresses can produce the same bytes and still represent different weight combinations.
+Both spaces use the same architecture, FP32 kernels and argmax byte order. Q8 bounds keep attention, residual and LayerNorm arithmetic finite. Distinct Q8 weight combinations can generate identical bytes.
 
 ## Identity and interchange
 
-A complete address contains exactly 108,288 raw bytes. As an integer, it is little-endian. Previous and Next wrap modulo `2^866304` in the Explorer. The hexadecimal form contains 216,576 hex digits in byte order, beginning with byte zero. The visible address preview is a prefix of that form.
+A full address is a 108,288-byte little-endian integer. Explorer’s Previous and Next wrap modulo `2^866304`. Hex displays 216,576 digits in byte order, starting at byte zero. The preview shows the prefix.
 
 | `.babel` field | Length | Encoding |
 | --- | ---: | --- |
@@ -64,15 +64,15 @@ A complete address contains exactly 108,288 raw bytes. As an integer, it is litt
 | Full address | 108,288 bytes | Raw Q8 codes |
 | Checksum | 32 bytes | Binary SHA-256 of magic followed by raw address |
 
-The **Model ID** is this checksum written in lowercase hex. The **Weight Hash** applies the existing canonical FP32 tensor hash to the decoded tensors. A Model ID is a lookup key for local storage. Reconstruction and exchange use the full bytes in a `.babel` file or raw hexadecimal text. The importer validates magic, length and checksum before decoding a binary file. A layout, scale, encoding or identity-rule change requires a new address version. Seed Library links and exports use their existing v1 interpretation.
+Model ID is the lowercase hex checksum. It identifies locally stored models. Weight Hash is the canonical FP32 hash of the decoded tensors. To reconstruct or exchange a model, use a full `.babel` file or raw hex address. Binary import checks magic, length and checksum before decoding. Changes to layout, scale, encoding or identity rules need a new address version. Seed Library links and exports keep their v1 meaning.
 
 ## Random generation and Search
 
-**Full Random Mind** draws the full address from the operating system's random source through the browser. Uniform independent bytes give equal probability to each weight combination. **Seeded Babel Mind** uses exactly the first address of the versioned `babel-splitmix64-v1` stream for the entered 64-bit seed. Each address consumes 13,536 words. At zero-based candidate `n`, its first word is the SplitMix64 finalizer of `seed + 0x9e3779b97f4a7c15 × (13,536n + 1)` with wrapping u64 arithmetic. Each following word advances by the same increment. Words use little-endian byte order. Distinct supported candidate indices have distinct first words, so they cannot duplicate an address within a run. A 64-bit seed gives a compact reproducible entry point into the much larger address space.
+**Full Random Mind** draws the full address through the browser from the OS random source. Independent uniform bytes give every weight combination equal probability. **Seeded Babel Mind** selects the first `babel-splitmix64-v1` address for a 64-bit seed. Each address consumes 13,536 little-endian words. For zero-based candidate `n`, apply the SplitMix64 finalizer to `seed + 0x9e3779b97f4a7c15 × (13,536n + 1)` using wrapping u64 arithmetic. Advance by the same increment per word. Supported candidate indices have distinct first words, so a seeded run reproduces its addresses without repeats.
 
-In Search, select **Complete Babel (Q8)** and choose the seeded sampler or sequential search from a complete address. Sequential search advances from byte zero with carry and stops after the all-`ff` address. Exact Match and Probability Match evaluate the same raw byte logits as v1. A response match describes the observed bytes for a specific prompt. A higher probability ranks candidates by the target's likelihood.
+In Search, choose **Complete Babel (Q8)**. Sample by seed or search sequentially from a full address. Sequential search increments from byte zero with carry and stops after all-`ff`. Exact Match and Probability Match use the same raw byte logits as v1. Exact hits reproduce the target bytes for that prompt. Probability ranks candidates by target likelihood.
 
-Q8 search snapshots transfer new retained addresses to the page only once per result and keep raw addresses out of regular progress messages. The 8 MiB raw result-address budget holds at most 77 complete addresses per run. Retained bytes are kept locally in IndexedDB and a model can be reopened from its result. Version 2 Q8 JSON archives carry full address bytes with the candidate metadata. Version 1 Seed Library archives still import. Imported Q8 address bytes are checked against the result's Model ID.
+Q8 snapshots send each retained address to the page once. Regular progress messages omit raw addresses. The 8 MiB address budget holds up to 77 results per run. IndexedDB stores the bytes so you can reopen a result. Version 2 Q8 JSON archives include full addresses and candidate metadata. Import checks Q8 bytes against each Model ID and also accepts version 1 Seed Library archives.
 
 ## Verification
 
@@ -84,15 +84,15 @@ sh engine/build-wasm.sh
 cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example babel_parity | node tests/wasm-babel-parity.mjs
 ```
 
-The Python fixture decodes Q8 data independently with NumPy and runs the existing PyTorch reference transformer. Native tests compare Python's Model IDs, FP32 weight hashes, greedy bytes and logits. Rust and WASM also compare their Q8 identities, FP32 logit bits, the generated bytes and search results. The browser suite includes both model spaces, archive compatibility and the existing Explorer.
+The Python fixture decodes Q8 independently in NumPy and runs the PyTorch reference transformer. Native tests compare Model IDs, FP32 weight hashes, greedy bytes and logits against Python. Rust and WASM compare Q8 identities, FP32 logit bits, generated bytes and search results. Browser tests cover both model spaces, archive compatibility and Explorer.
 
 ## Benchmarks
 
-Build the native benchmark with `cargo build --locked --release --manifest-path engine/Cargo.toml --example babel_bench`. Run `engine/target/release/examples/babel_bench micro 250` for address, decode, inference and interchange timings, or `engine/target/release/examples/babel_bench search q8 exact 1000` for a single search workload. On macOS, `/usr/bin/time -l` around the latter records peak resident memory.
+Build with `cargo build --locked --release --manifest-path engine/Cargo.toml --example babel_bench`. Time address generation, decoding, inference and interchange with `engine/target/release/examples/babel_bench micro 250`. For one search workload, run `engine/target/release/examples/babel_bench search q8 exact 1000`. Prefix that command with `/usr/bin/time -l` on macOS to record peak resident memory.
 
 ### Native search measurements
 
-Apple M4 MacBook Air with 16 GiB RAM and macOS 27.2.1, Rust 1.96 release build, single process. Both searches used random seed 0, prompt `What is 2 + 2?`, target `4` and retention of three candidates. The address spaces use their respective versioned samplers.
+One Rust 1.96 release process ran on an Apple M4 MacBook Air (16 GiB RAM, macOS 27.2.1). Each space used its versioned random sampler with seed 0, prompt `What is 2 + 2?`, target `4` and three retained candidates.
 
 | Candidates | Mode | v1 seconds | Q8 seconds | v1 models/s | Q8 models/s | Peak RSS MiB v1 / Q8 | Exact hits v1 / Q8 |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -103,11 +103,11 @@ Apple M4 MacBook Air with 16 GiB RAM and macOS 27.2.1, Rust 1.96 release build, 
 | 10,000 | Exact | 5.909 | 2.451 | 1,692 | 4,080 | 2.64 / 3.02 | 34 / 38 |
 | 10,000 | Probability | 5.928 | 2.487 | 1,687 | 4,020 | 2.73 / 3.22 | 34 / 38 |
 
-Q8 sampling changes the distributions of embeddings, matrix values, biases and LayerNorm scales. For this one-byte answer the observed hit rates were 0.34% and 0.38%. The first 100 and 1,000 candidates are prefixes of the 10,000-model samples. Approximate 95% Wilson intervals for the large runs are 0.24–0.47% and 0.28–0.52%. This single prompt and seed provide limited evidence about a general difference in hit frequency.
+Q8 sampling changes the distributions of embeddings, matrices, biases and LayerNorm scales. For this one-byte answer, v1 hit 0.34% and Q8 hit 0.38%. Approximate 95% Wilson intervals were 0.24% to 0.47% and 0.28% to 0.52%, respectively. The 100- and 1,000-candidate runs were prefixes of the 10,000-candidate runs. One prompt and seed give limited evidence about hit rates elsewhere.
 
 ### Native operations
 
-Mean over 250 iterations on the same Mac. Import and export measure in-memory format operations, including validation and decoding for full model import. The existing v1 exporter reuses the known weight fingerprint. Exporting a `.babel` address computes its file checksum. Inference uses the v1 model at address `226` and its converted Q8 counterpart for the same prompt and 32 generated bytes.
+Means cover 250 iterations on the same Mac. Import and export run in memory. Full import includes validation and decoding. The v1 exporter reuses the known weight fingerprint. A `.babel` export computes its checksum. Inference generated 32 bytes from the same prompt at v1 address `226` and its Q8 conversion.
 
 | Operation | Measured result |
 | --- | ---: |
@@ -120,11 +120,11 @@ Mean over 250 iterations on the same Mac. Import and export measure in-memory fo
 | `.babel` binary export / import with decode | 211.1 / 210.1 µs |
 | v1 Safetensors / `.babel` file size | 436,080 / 108,336 bytes |
 
-For address `226`, the weight RMSE was 0.000988472 and the largest weight error was 0.001953118. No weights saturated. The initial logit RMSE was 0.023843 for the benchmark prompt. The generated outputs shared the first 8 bytes and 25 of their 32 positions in total.
+At `226`, weight RMSE was 0.000988472 and maximum error was 0.001953118. No weights saturated. Initial logit RMSE was 0.023843 for the benchmark prompt. The outputs matched at 25 of 32 positions, including the first 8 bytes.
 
 ### Browser search measurements
 
-Run `npm --prefix web run bench:babel` with a production build and the Playwright browsers installed. The same Mac ran headless Chromium 159.0.8154.6 at 1,280 × 720 and WebKit 27.2 with an iPhone 13 profile at 390 × 664. Both repeated the native prompt, target, seed and retention. Hit counts and retained address order agreed with native Rust for all 24 browser runs.
+With a production build and Playwright browsers installed, run `npm --prefix web run bench:babel`. The same Mac ran headless Chromium 159.0.8154.6 at 1,280 × 720 and WebKit 27.2 with an iPhone 13 profile at 390 × 664. Both used the native prompt, target, seed and retention. All 24 runs matched native Rust hit counts and retained address order.
 
 | Candidates | Mode | Chromium active s v1 / Q8 | Chromium models/s v1 / Q8 | Mobile WebKit active s v1 / Q8 | Mobile WebKit models/s v1 / Q8 |
 | ---: | --- | ---: | ---: | ---: | ---: |
@@ -135,4 +135,4 @@ Run `npm --prefix web run bench:babel` with a production build and the Playwrigh
 | 10,000 | Exact | 12.007 / 5.726 | 833 / 1,746 | 11.430 / 5.757 | 875 / 1,737 |
 | 10,000 | Probability | 12.191 / 5.852 | 820 / 1,709 | 11.490 / 5.856 | 870 / 1,708 |
 
-Each browser reused one search worker across the series. Allocated WASM linear memory started at 1.69 MiB in v1, then grew to 2.125 MiB for Q8 and stayed at that high-water mark. This measures the WASM heap. Browser runtime and IndexedDB memory are separate. The WebKit numbers come from the mobile profile on the Mac. Physical mobile measurements are pending.
+Each browser reused one search worker. Its allocated WASM heap started at 1.69 MiB in v1, grew to 2.125 MiB for Q8 and stayed there. Browser runtime and IndexedDB memory are separate. WebKit used a mobile profile on the Mac. Physical mobile measurements are pending.

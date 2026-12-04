@@ -2,23 +2,23 @@
 
 ## Architecture
 
-Each CPU model has 108,288 trainable parameters. Two causal Transformer blocks use four attention heads each, 64-dimensional embeddings, a feedforward dimension of 128, and zero dropout. The vocabulary has 256 byte tokens. The context holds 128 bytes. Token embeddings, position embeddings, and the output head have separate weights.
+The CPU model has 108,288 trainable parameters. Its two causal Transformer blocks each use four attention heads. Embedding width is 64, feedforward width is 128 and dropout is zero. The vocabulary has 256 byte tokens. The context holds 128 bytes. Token embeddings, position embeddings and the output head use separate weights.
 
 ## Reproducibility
 
-Addresses range from `0` to `18446744073709551615`. NumPy's PCG64 uses all 64 bits to initialize the weights. Embeddings use a normal distribution with mean 0 and standard deviation 0.02. Projection matrices use Xavier uniform. Biases start at 0 and LayerNorm scales at 1.
+Addresses range from `0` to `18446744073709551615`. NumPy's PCG64 uses all 64 bits. Embeddings follow a normal distribution with mean 0 and standard deviation 0.02. Projections use Xavier uniform. Biases start at 0 and LayerNorm scales at 1.
 
-The hash covers parameter names, shapes, data types, and values. The same address produces the same weights in the same software environment. Direct dependencies are pinned in [requirements.txt](../requirements.txt).
+The hash covers parameter names, shapes, types and values. The same address reproduces the weights in the same environment. [Pinned dependencies](../requirements.txt)
 
 ## Decoding
 
-The decoder reads a UTF-8 prompt and greedily picks one byte per step. It sees the most recent 128 bytes at most. An empty prompt starts with `00`. **Valid UTF-8** constrains each choice to bytes that can complete a character within the remaining budget.
+Greedy decoding reads a UTF-8 prompt and picks one byte per step. Only the latest 128 bytes count. An empty prompt starts with `00`. **Valid UTF-8** allows only bytes that can complete a character within the remaining budget.
 
-The same model, prompt, and settings reproduce the output bytes in the same environment. Random weights usually produce meaningless text. The seeds cover a small part of the weight space. A full Babel version would assign a reversible address to every quantized weight combination.
+The same model, prompt, settings and environment reproduce the same bytes. Random weights usually yield meaningless text. Seeds cover a small part of the weight space. Complete Babel assigns a reversible address to every quantized weight combination.
 
 ## Load an export
 
-**Export Weights** saves the address, hash, and tensors through the Rust library Safetensors. Run the example from the project directory with a downloaded file. [Safetensors](https://github.com/safetensors/safetensors)
+**Export Weights** saves the address, hash and tensors with Rust's Safetensors library. Check a downloaded file from the project directory. [Safetensors](https://github.com/safetensors/safetensors)
 
 ```python
 from safetensors import safe_open
