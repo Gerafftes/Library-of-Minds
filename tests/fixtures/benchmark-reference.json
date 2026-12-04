@@ -1,0 +1,161 @@
+{
+  "torch": "2.15.0",
+  "bias_four": {
+    "model_id": "2e61194ca63d80a4e331750695e46c63405e27a3b301af7d87f996cc46e6f035",
+    "examples": [
+      {
+        "family": "arithmetic",
+        "split": "held_out",
+        "seed": 11,
+        "round": 0,
+        "prompt": "What is 2+2?",
+        "target": "4",
+        "generated": [
+          52
+        ],
+        "exact_match": true,
+        "mean_log_probability": -5.051589511341844,
+        "mean_output_entropy": 5.544508681121249
+      },
+      {
+        "family": "arithmetic",
+        "split": "held_out",
+        "seed": 11,
+        "round": 0,
+        "prompt": "What is 3+4?",
+        "target": "7",
+        "generated": [
+          52
+        ],
+        "exact_match": false,
+        "mean_log_probability": -5.547683261341844,
+        "mean_output_entropy": 5.544508681121249
+      },
+      {
+        "family": "copy",
+        "split": "held_out",
+        "seed": 11,
+        "round": 0,
+        "prompt": "Copy [444]",
+        "target": "444",
+        "generated": [
+          52,
+          52,
+          52
+        ],
+        "exact_match": true,
+        "mean_log_probability": -5.051589511341844,
+        "mean_output_entropy": 5.544508681121248
+      },
+      {
+        "family": "copy",
+        "split": "held_out",
+        "seed": 11,
+        "round": 0,
+        "prompt": "Copy [414]",
+        "target": "414",
+        "generated": [
+          52,
+          52,
+          52
+        ],
+        "exact_match": false,
+        "mean_log_probability": -5.216954094675177,
+        "mean_output_entropy": 5.544508681121248
+      }
+    ],
+    "expected": {
+      "task_count": 4,
+      "target_bytes": 8,
+      "inference_calls": 14,
+      "exact_rate": 0.5,
+      "mean_log_probability": -5.175612948841843,
+      "byte_match_rate": 0.75,
+      "repetition_rate": 1.0,
+      "mean_output_entropy": 5.544508681121249,
+      "shuffled_exact_rate": 0.5,
+      "constant_exact_rate": 0.5,
+      "random_exact_rate": 0.5,
+      "uniform_byte_exact_rate": 0.0019531548023223877
+    }
+  },
+  "seeded": {
+    "model_id": "88846c0da175c7a5079306b5cfbc0443d4f3c7b035da834bae944bb794e0492b",
+    "examples": [
+      {
+        "family": "arithmetic",
+        "split": "held_out",
+        "seed": 11,
+        "round": 0,
+        "prompt": "What is 2+2?",
+        "target": "4",
+        "generated": [
+          197
+        ],
+        "exact_match": false,
+        "mean_log_probability": -15.966630806730418,
+        "mean_output_entropy": 3.829224529537157
+      },
+      {
+        "family": "arithmetic",
+        "split": "held_out",
+        "seed": 11,
+        "round": 0,
+        "prompt": "What is 3+4?",
+        "target": "7",
+        "generated": [
+          197
+        ],
+        "exact_match": false,
+        "mean_log_probability": -4.172545450643899,
+        "mean_output_entropy": 3.607571681957776
+      },
+      {
+        "family": "copy",
+        "split": "held_out",
+        "seed": 11,
+        "round": 0,
+        "prompt": "Copy [444]",
+        "target": "444",
+        "generated": [
+          135,
+          31,
+          169
+        ],
+        "exact_match": false,
+        "mean_log_probability": -12.64991669139952,
+        "mean_output_entropy": 2.7046850993489358
+      },
+      {
+        "family": "copy",
+        "split": "held_out",
+        "seed": 11,
+        "round": 0,
+        "prompt": "Copy [414]",
+        "target": "414",
+        "generated": [
+          135,
+          31,
+          182
+        ],
+        "exact_match": false,
+        "mean_log_probability": -10.206644316554735,
+        "mean_output_entropy": 2.6891444164522693
+      }
+    ],
+    "expected": {
+      "task_count": 4,
+      "target_bytes": 8,
+      "inference_calls": 14,
+      "exact_rate": 0.0,
+      "mean_log_probability": -11.088607410154635,
+      "byte_match_rate": 0.0,
+      "repetition_rate": 0.0,
+      "mean_output_entropy": 2.9522855948623183,
+      "shuffled_exact_rate": 0.0,
+      "constant_exact_rate": 0.5,
+      "random_exact_rate": 0.5,
+      "uniform_byte_exact_rate": 0.0019531548023223877
+    }
+  }
+}

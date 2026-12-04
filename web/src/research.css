@@ -1,0 +1,26 @@
+#research-view { max-width: 82rem; }
+#research-view header p, #research-view h3 { margin: .35rem 0 .85rem; }
+.lab-tabs, .lab-actions, .lab-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.lab-tabs { margin: 1.25rem 0; border-bottom: 1px solid var(--border); padding-bottom: .85rem; }
+.lab-tabs [aria-pressed=true] { border-color: var(--accent); color: var(--accent-text); background: #332837; }
+#research-view fieldset { min-width: 0; margin: .8rem 0; padding: .8rem 1rem 1rem; border: 1px solid var(--border); border-radius: .5rem; }
+#research-view legend { color: var(--accent-text); padding-inline: .35rem; }
+.lab-controls label { display: grid; gap: .3rem; margin: 0; max-width: 100%; }
+.lab-controls input { max-width: 100%; min-width: 0; width: 13rem; }
+.lab-controls input[type=number] { width: 9.5rem; }
+.lab-controls input[type=file] { width: 16rem; }
+.lab-id { margin-top: .75rem; overflow-wrap: anywhere; font: .78rem/1.5 var(--mono); color: var(--muted); }
+.lab-module, #lab-run-panel { margin-block: 1.1rem; }
+.lab-actions { margin-block: .9rem; }
+.lab-scroll { overflow-x: auto; margin-block: .7rem; }
+#research-view table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+#research-view th, #research-view td { text-align: left; padding: .45rem .65rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+#research-view th { color: var(--muted); }
+#research-view h4 { margin: .9rem 0 .3rem; }
+#research-view figure { margin-block: .8rem; }
+#research-view canvas { width: 100%; max-width: 55rem; height: 11rem; display: block; background: var(--code); border-radius: .5rem; }
+#research-view figcaption { color: var(--muted); font-size: .875rem; margin-block: .3rem; }
+.lab-tree ul { border-left: 1px solid var(--border); padding-left: 1rem; margin-block: .35rem; list-style: none; }
+.lab-tree summary { cursor: pointer; }
+#research-view details { margin: .6rem 0; }
+@media (max-width: 42rem) { .lab-controls { gap: .65rem; } .lab-controls label { flex: 1 1 9rem; } .lab-controls input { width: 100%; } .lab-tabs button { flex: 1 1 40%; } }

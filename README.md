@@ -2,11 +2,13 @@
 
 Explore and search untrained Transformers in two model spaces. The browser builds the weights and runs inference on your device.
 
-[**Open Library of Minds**](https://gerafftes.github.io/Library-of-Minds/) · [Search](https://gerafftes.github.io/Library-of-Minds/#/search) · [Complete Babel](https://gerafftes.github.io/Library-of-Minds/#/babel)
+[**Open Library of Minds**](https://gerafftes.github.io/Library-of-Minds/) · [Search](https://gerafftes.github.io/Library-of-Minds/#/search) · [Complete Babel](https://gerafftes.github.io/Library-of-Minds/#/babel) · [Research Lab](https://gerafftes.github.io/Library-of-Minds/#/research)
 
 - **Seed Library** — visit a 64-bit v1 address, generate bytes, inspect tensors and exchange Safetensors files.
 - **Search** — find exact byte matches or rank candidates by target likelihood in either model space. Search results stay in your browser and can be exchanged as JSON. [Search guide](docs/search-engine.md)
 - **Complete Babel** — visit any combination of 108,288 signed Q8 weights, inspect its histogram, convert a v1 mind, or share its complete address as a `.babel` file. [Format and benchmarks](docs/complete-babel.md)
+
+- **Research Lab** evaluates eight byte-level task families, inspects Q8 weights and compares random sampling, hill climbing and population evolution. [Measured experiments and archives](docs/research-methodology.md)
 
 ## Run the browser app locally
 

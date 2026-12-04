@@ -568,7 +568,7 @@ fn score_weights(weights: &Weights, prompt: &str, target: &[u8]) -> f64 {
     total
 }
 
-fn log_probability(logits: &[f32; VOCAB_SIZE], byte: u8) -> f64 {
+pub(crate) fn log_probability(logits: &[f32; VOCAB_SIZE], byte: u8) -> f64 {
     let max = f64::from(logits.iter().copied().fold(f32::NEG_INFINITY, f32::max));
     let sum = logits
         .iter()

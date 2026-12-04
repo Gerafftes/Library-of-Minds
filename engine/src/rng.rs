@@ -51,7 +51,7 @@ impl NumpyRng {
             .wrapping_add(self.increment);
     }
 
-    fn next_u64(&mut self) -> u64 {
+    pub(crate) fn next_u64(&mut self) -> u64 {
         self.step();
         let high = (self.state >> 64) as u64;
         (high ^ self.state as u64).rotate_right((high >> 58) as u32)

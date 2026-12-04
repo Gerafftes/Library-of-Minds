@@ -29,6 +29,7 @@ jobs:
           echo RUSTUP_TOOLCHAIN=1.96.0 >> "$GITHUB_ENV"
       - name: Check native engine
         run: |
+          python3 tests/check_research_study.py
           cargo fmt --manifest-path engine/Cargo.toml --check
           cargo clippy --locked --manifest-path engine/Cargo.toml --all-targets -- -D warnings
           cargo test --locked --release --manifest-path engine/Cargo.toml
@@ -47,6 +48,8 @@ jobs:
           cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example native_parity | node tests/wasm-parity.mjs
           cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example search_parity | node tests/wasm-search-parity.mjs
           cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example babel_parity | node tests/wasm-babel-parity.mjs
+          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example research_parity | node tests/wasm-research-parity.mjs
+          node tests/wasm-research-weights-parity.mjs
       - name: Build and test the website
         working-directory: web
         run: |

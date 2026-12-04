@@ -43,7 +43,7 @@ const _: () = {
     assert!(ADDRESS_BYTES.is_multiple_of(size_of::<u64>()));
 };
 
-fn scale(index: usize, spec: TensorSpec) -> f32 {
+pub(crate) fn scale(index: usize, spec: TensorSpec) -> f32 {
     if index < EMBEDDING_TENSORS {
         1.0 / 1024.0
     } else if spec.shape.len() == 1 && spec.name.ends_with(".weight") {
@@ -161,6 +161,10 @@ impl BabelAddress {
 
     pub fn as_bytes(&self) -> &[u8] {
         &self.0
+    }
+
+    pub(crate) fn as_mut_bytes(&mut self) -> &mut [u8] {
+        &mut self.0
     }
 
     pub fn to_file(&self) -> Vec<u8> {
@@ -305,6 +309,12 @@ pub fn decode_address(address: &BabelAddress) -> Weights {
     address.decode()
 }
 
+pub(crate) fn quantize_value(value: f32, scale: f32) -> (i8, bool) {
+    let rounded = (value / scale).round_ties_even();
+    let clamped = rounded.clamp(f32::from(i8::MIN), f32::from(i8::MAX));
+    (clamped as i8, rounded != clamped)
+}
+
 fn quantize(weights: &Weights) -> (BabelAddress, ErrorSums, usize) {
     let mut address = BabelAddress::zero();
     let mut codes = address.0.iter_mut();
@@ -313,11 +323,10 @@ fn quantize(weights: &Weights) -> (BabelAddress, ErrorSums, usize) {
     for (index, (spec, values)) in SPECS.into_iter().zip(&weights.0).enumerate() {
         let scale = scale(index, spec);
         for (&value, code) in values.iter().zip(codes.by_ref()) {
-            let rounded = (value / scale).round_ties_even();
-            let clamped = rounded.clamp(f32::from(i8::MIN), f32::from(i8::MAX));
-            saturated += usize::from(rounded != clamped);
-            errors.add(value, clamped * scale);
-            *code = clamped as i8 as u8;
+            let (quantized, clipped) = quantize_value(value, scale);
+            saturated += usize::from(clipped);
+            errors.add(value, f32::from(quantized) * scale);
+            *code = quantized as u8;
         }
     }
     (address, errors, saturated)
@@ -403,6 +412,11 @@ impl BabelMind {
 
     pub fn previous(&mut self) {
         self.address.decrement();
+        self.refresh_weights();
+    }
+
+    pub(crate) fn replace_address(&mut self, address: BabelAddress) {
+        self.address = address;
         self.refresh_weights();
     }
 

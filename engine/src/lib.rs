@@ -2,9 +2,13 @@
 
 mod address;
 pub mod babel;
+pub mod benchmark;
+pub mod evolution;
 mod export;
 mod inference;
 mod model;
+pub mod research_cohort;
+pub mod research_weights;
 mod rng;
 pub mod search;
 mod tokenizer;
@@ -23,3 +27,6 @@ pub use model::{
 pub use weights::{Weights, generate_weights};
 
 pub const ADDRESS_VERSION: &str = "v1";
+
+#[cfg(target_arch = "wasm32")]
+mod research_wasm;

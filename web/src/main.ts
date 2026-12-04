@@ -31,6 +31,8 @@ const explorerLink = element<HTMLAnchorElement>('explorer-link')
 const babelLink = element<HTMLAnchorElement>('babel-link')
 const searchLink = element<HTMLAnchorElement>('search-link')
 const skipLink = document.querySelector<HTMLAnchorElement>('.skip')!
+const researchLink = element<HTMLAnchorElement>('research-link')
+const researchRoute = '#/research'
 const searchRoute = '#/search'
 const isBabelRoute = (hash: string) => hash === babelRoute() || hash.startsWith(`${babelRoute()}/`)
 const worker = new Worker(new URL('./mind-worker.ts', import.meta.url), { type: 'module' })
@@ -121,7 +123,7 @@ function visit(requested: string, historyAction: 'replace' | 'push') {
 
 function setRoute(value: string, action: 'replace' | 'push') {
   explorerLink.href = addressRoute(value)
-  if (location.hash === searchRoute || isBabelRoute(location.hash)) return
+  if (location.hash === researchRoute || location.hash === searchRoute || isBabelRoute(location.hash)) return
   const url = new URL(location.href)
   url.hash = addressRoute(value)
   if (url.hash !== location.hash) {
@@ -134,16 +136,22 @@ function setRoute(value: string, action: 'replace' | 'push') {
 function applyRoute() {
   const search = location.hash === searchRoute
   const babel = isBabelRoute(location.hash)
-  element('explorer-view').hidden = search || babel
+  const research = location.hash === researchRoute
+  element('research-view').hidden = !research
+  element('explorer-view').hidden = search || babel || research
   element('babel-view').hidden = !babel
   element('search-view').hidden = !search
-  const current = search ? searchLink : babel ? babelLink : explorerLink
-  for (const link of [explorerLink, babelLink, searchLink]) {
+  const current = research ? researchLink : search ? searchLink : babel ? babelLink : explorerLink
+  for (const link of [explorerLink, babelLink, searchLink, researchLink]) {
     if (link === current) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   }
-  skipLink.href = search ? '#search-target' : babel ? '#babel-address' : '#address'
-  skipLink.textContent = search ? 'Skip to search target' : 'Skip to mind address'
+  skipLink.href = research ? '#lab-distribution' : search ? '#search-target' : babel ? '#babel-address' : '#address'
+  skipLink.textContent = research ? 'Skip to research settings' : search ? 'Skip to search target' : 'Skip to mind address'
+  if (research) {
+    void import('./research').then(lab => lab.openResearch())
+    return
+  }
   if (search) {
     openSearchView()
     return

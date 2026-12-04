@@ -1,0 +1,202 @@
+{
+  "generators": [
+    {
+      "distribution": "uniform",
+      "seed": "18446744073709551615",
+      "model_id": "eae589592483102c42d76a3cf676b830afe253aeb3ffd3be9f5257105c367ef4"
+    },
+    {
+      "distribution": "seeded",
+      "seed": "18446744073709551615",
+      "model_id": "db7a8b425035fc37bf114bf89e675fa1f711c13f79e5ed843a845e671a26267a"
+    },
+    {
+      "distribution": "architecture_aware",
+      "seed": "18446744073709551615",
+      "model_id": "c016a3d0e356348c7b350f911b8284bd8b65e2e556efe9ae80399aa90c381621"
+    },
+    {
+      "distribution": "sparse",
+      "seed": "18446744073709551615",
+      "model_id": "1528967a55c23c3cc9b4f3a710c1d688b65646387649b6deff80be6019594bd9"
+    },
+    {
+      "distribution": "layer_specific",
+      "seed": "18446744073709551615",
+      "model_id": "791e3d702806e8a47e3cd70e7c1bcee5f81a9baecc72d342a9f9271e27a424c8"
+    },
+    {
+      "distribution": "v1",
+      "seed": "18446744073709551615",
+      "model_id": "58d62d7099c222e25a697fa4f6bf5383f2507c56fe083405429cb2e3c40776ed"
+    }
+  ],
+  "parent_pattern": [
+    -128,
+    -127,
+    -3,
+    -1,
+    0,
+    1,
+    126,
+    127
+  ],
+  "parent_id": "3e5545b60605093245204fb022e07ad1bc668dddd6da3b79bec796e322127b3c",
+  "mutations": [
+    {
+      "seed": "18446744073709551615",
+      "config": {
+        "method": "multiple",
+        "rate": 1.0,
+        "strength": 8,
+        "max_changes": 16,
+        "tensors": [
+          "byte_head.bias"
+        ]
+      },
+      "changes": [
+        {
+          "index": 108068,
+          "before": 0,
+          "after": -8
+        },
+        {
+          "index": 108072,
+          "before": -128,
+          "after": -124
+        },
+        {
+          "index": 108094,
+          "before": 126,
+          "after": 127
+        },
+        {
+          "index": 108098,
+          "before": -3,
+          "after": -7
+        },
+        {
+          "index": 108111,
+          "before": 127,
+          "after": 124
+        },
+        {
+          "index": 108132,
+          "before": 0,
+          "after": 5
+        },
+        {
+          "index": 108142,
+          "before": 126,
+          "after": 127
+        },
+        {
+          "index": 108150,
+          "before": 126,
+          "after": 121
+        },
+        {
+          "index": 108223,
+          "before": 127,
+          "after": 119
+        },
+        {
+          "index": 108225,
+          "before": -127,
+          "after": -128
+        },
+        {
+          "index": 108231,
+          "before": 127,
+          "after": 126
+        },
+        {
+          "index": 108234,
+          "before": -3,
+          "after": 1
+        },
+        {
+          "index": 108237,
+          "before": 1,
+          "after": -3
+        },
+        {
+          "index": 108254,
+          "before": 126,
+          "after": 127
+        },
+        {
+          "index": 108264,
+          "before": -128,
+          "after": -121
+        },
+        {
+          "index": 108284,
+          "before": 0,
+          "after": 7
+        }
+      ],
+      "child_id": "3125d6b940ecb0a71e941f760b466a59c8358e41310cebd4aa63296782b303d8"
+    },
+    {
+      "seed": "9",
+      "config": {
+        "method": "single",
+        "rate": 1.0,
+        "strength": 255,
+        "max_changes": 1,
+        "tensors": [
+          "byte_head.bias"
+        ]
+      },
+      "changes": [
+        {
+          "index": 108132,
+          "before": 0,
+          "after": -92
+        }
+      ],
+      "child_id": "d8043fd0357a369eaec36eb46bb65c0c9d72907d0a6cd7ae2301afb1d5fe7b59"
+    },
+    {
+      "seed": "71",
+      "config": {
+        "method": "sparsity",
+        "rate": 1.0,
+        "strength": 3,
+        "max_changes": 5,
+        "tensors": [
+          "byte_head.bias"
+        ]
+      },
+      "changes": [
+        {
+          "index": 108075,
+          "before": -1,
+          "after": 0
+        },
+        {
+          "index": 108189,
+          "before": 1,
+          "after": 0
+        },
+        {
+          "index": 108202,
+          "before": -3,
+          "after": 0
+        },
+        {
+          "index": 108250,
+          "before": -3,
+          "after": 0
+        },
+        {
+          "index": 108275,
+          "before": -1,
+          "after": 0
+        }
+      ],
+      "child_id": "af05551efac3000a51747b4d0b507d004f99265702636026aa9af966b5ea9399"
+    }
+  ]
+}

@@ -300,6 +300,10 @@ function newMind(load: BabelLoad) {
   send({ type: 'load', id: beginLoad(), ...load })
 }
 
+export function openResearchModel(bytes: BabelBytes) {
+  newMind({ kind: 'raw', bytes })
+}
+
 export function openBabelView(hash: string, v1Address?: string) {
   if (!defaultSourceSet && v1Address !== undefined) {
     sourceInput.value = v1Address
