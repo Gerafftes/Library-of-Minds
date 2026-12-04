@@ -84,6 +84,44 @@ test('pauses, resumes, and stops a worker run below its model budget', async ({ 
   expect(archive.progress.checked + archive.progress.remaining).toBe(10_000);
 });
 
+test('adapts the running ETA to a slower and then faster search rate', async ({ page }) => {
+  await page.context().route('**/assets/search-worker-*.js', (route) => route.fulfill({
+    contentType: 'text/javascript',
+    body: `
+      self.addEventListener('message', ({ data }) => {
+        function report(checked, activeTimeMs, status = 'running') {
+          self.postMessage({id: data.id, active_time_ms: activeTimeMs, stop_reason: null,
+            progress: {status, checked, remaining: 2000 - checked, exact_matches: 0, best_score: null}});
+        }
+        if (data.type === 'start') {
+          report(100, 1000);
+          report(400, 4000);
+          report(550, 7000);
+        } else if (data.type === 'pause') {
+          report(550, 7000, 'paused');
+        } else if (data.type === 'resume') {
+          report(1000, 10000);
+        } else if (data.type === 'stop') {
+          report(1000, 10000, 'stopped');
+        }
+      });
+    `,
+  }));
+
+  await enterSearch(page);
+  await configureSearch(page, { ...exact.config, budget: 2000 });
+  const eta = page.locator('#search-eta');
+  await searchButton(page, 'Start Search').click();
+  await expect(eta).toHaveText('29.0 s');
+  await searchButton(page, 'Pause Search').click();
+  await expect(status(page)).toHaveAttribute('data-status', 'paused');
+  await expect(eta).toHaveText('29.0 s');
+  await searchButton(page, 'Resume Search').click();
+  await expect(eta).toHaveText('6.7 s');
+  await searchButton(page, 'Stop Search').click();
+  await expect(eta).toHaveText('–');
+});
+
 test('stops at the active time limit and rejects an invalid archive', async ({ page }) => {
   await enterSearch(page);
   await configureSearch(page, {

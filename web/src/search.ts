@@ -33,9 +33,11 @@ const more = element<HTMLButtonElement>('more')
 const formatter = new Intl.NumberFormat('en-US')
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const pageSize = 25
+const throughputWindowMs = 3000
 
 const runs = new Map<string, SavedSearch>()
 const unsaved = new Map<string, SearchArchive>()
+const throughputSamples: { checked: number; activeTimeMs: number }[] = []
 let worker: Worker | undefined
 let active: SearchArchive | undefined
 let selected: SearchArchive | undefined
@@ -92,6 +94,16 @@ function score(value: number | null) {
   return value === null ? '–' : value.toFixed(4)
 }
 
+function sampleThroughput(checked: number, activeTimeMs: number) {
+  const last = throughputSamples.at(-1)
+  if (last && activeTimeMs <= last.activeTimeMs) return
+  throughputSamples.push({ checked, activeTimeMs })
+  const cutoff = activeTimeMs - throughputWindowMs
+  while (throughputSamples.length > 1 && throughputSamples[1].activeTimeMs <= cutoff) {
+    throughputSamples.shift()
+  }
+}
+
 function paintProgress() {
   const run = active ?? selected
   if (!run) return
@@ -103,7 +115,10 @@ function paintProgress() {
   const bar = element<HTMLProgressElement>('progress')
   bar.max = config.budget
   bar.value = progress.checked
-  const rate = active_time_ms > 0 && progress.checked > 0 ? 1000 * progress.checked / active_time_ms : null
+  const baseline = run === active && isActive(progress) ? throughputSamples[0] : undefined
+  const elapsed = active_time_ms - (baseline?.activeTimeMs ?? 0)
+  const checked = progress.checked - (baseline?.checked ?? 0)
+  const rate = elapsed > 0 && checked > 0 ? 1000 * checked / elapsed : null
   const timeRemaining = config.time_limit_ms === null ? Infinity : Math.max(0, config.time_limit_ms - active_time_ms)
   const candidatesLeft = config.strategy === 'sequential'
     ? Math.min(progress.remaining, Number((1n << 64n) - BigInt(config.address) - BigInt(progress.checked)))
@@ -269,6 +284,7 @@ async function finish(run: SearchArchive) {
 function onSnapshot(snapshot: SearchSnapshot) {
   const run = active
   if (!run || run.id !== snapshot.id || !isActive(run.progress)) return
+  sampleThroughput(snapshot.progress.checked, snapshot.active_time_ms)
   if (snapshot.wasm_bytes !== undefined) element('checked').dataset.wasmBytes = String(snapshot.wasm_bytes)
   const previousStatus = run.progress.status
   active = {
@@ -371,6 +387,8 @@ form.addEventListener('submit', (event) => {
     searchWorker().postMessage(request)
     address.value = canonicalAddress
     delete element('checked').dataset.wasmBytes
+    throughputSamples.length = 0
+    sampleThroughput(0, 0)
     active = activeCheckpoint = run
     remember(run)
     paintHistory()

@@ -24,7 +24,7 @@ Both modes use the last 128 context bytes and start an empty prompt with byte `0
 
 ## Execution, controls and saved runs
 
-The worker loads WebAssembly on the first search. It yields between slices of up to about 12 ms and checks the optional time limit between work units. One work unit initializes weights, evaluates a context window or hashes a retained model. A candidate counts towards the budget once its required work has finished. Stopping or timing out can discard a partial candidate. Active time excludes WASM loading and time paused. The displayed ETA uses observed active throughput and the remaining eligible sequential addresses, with the time limit as an upper bound where set.
+The worker loads WebAssembly on the first search. It yields between slices of up to about 12 ms and checks the optional time limit between work units. One work unit initializes weights, evaluates a context window or hashes a retained model. A candidate counts towards the budget once its required work has finished. Stopping or timing out can discard a partial candidate. Active time excludes WASM loading and time paused. During a search, each progress update recalculates throughput and ETA using a rolling window of about three active seconds. The ETA accounts for the remaining eligible sequential addresses and any time limit.
 
 Pause and Resume preserve the in-memory candidate and context while the page is open. The Explorer remains usable, including during a search. After a reload, a saved snapshot of a running or paused search is marked interrupted. Its inputs and retained results can be inspected or exported.
 
