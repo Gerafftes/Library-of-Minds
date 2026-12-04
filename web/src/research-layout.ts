@@ -1,3 +1,4 @@
+import { shortLink } from './short-link'
 import { distributions, families } from './research-types'
 
 export const label = (value: string) => value.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())
@@ -11,7 +12,7 @@ const button = (id: string, title: string, primary = false) =>
   `<button type="button" id="lab-${id}"${primary ? ' class="primary"' : ''}>${title}</button>`
 
 export const layout = `
-<header><h2>Research Lab</h2><p class="hint">Benchmark byte-level abilities, inspect Q8 weights and compare local searches.</p></header>
+<header><h2>Research Lab</h2><p class="hint">Benchmark byte-level abilities, inspect Q8 weights and compare local searches. <a href="#/info/research">How the labs test a skill</a></p></header>
 <div class="lab-tabs" aria-label="Research modules">${['benchmark', 'weight', 'evolution', 'experiment']
   .map(
     (m, i) => `<button type="button" data-module="${m}" aria-pressed="${i === 0}">${label(m)} Lab</button>`
@@ -53,7 +54,7 @@ export const layout = `
   <div id="lab-trail"></div><p id="lab-change-count" class="hint"></p><div id="lab-weight-result"></div>
 </section>
 <section id="lab-evolution" class="lab-module" hidden>
-  <h3>Evolution Lab</h3><div class="lab-controls">
+  <h3>Evolution Lab</h3><p class="hint">A mutation creates a child with its own address. The parent stays available in the lineage.</p><div class="lab-controls">
     ${select('method', 'Search method', ['evolution', 'hill', 'random', 'structured'])}${number('run-seed', 'Search seed', 7, 0, 4294967295)}
     ${select('start-source', 'Start with', ['generated_population', 'selected_model', 'address_files'])}
     <label id="lab-pop-files-label" hidden>Starting Q8 files<input type="file" id="lab-pop-files" multiple accept=".babel,.txt,.hex"></label>
@@ -67,7 +68,7 @@ export const layout = `
     ${select('structured', 'Structured comparison distribution', ['architecture_aware', 'sparse', 'layer_specific', 'v1'])}
     ${button('compare', 'Compare four methods', true)}${button('export-comparison', 'Export comparison CSV')}</div>
   <p class="hint">Each method receives the same tasks and inference budget. Hill climbing and evolution start from the uniform sampler.</p>
-  <p><a href="https://github.com/Gerafftes/Library-of-Minds/blob/main/docs/research-methodology.md">Published measurements and experiment archives</a></p><div id="lab-comparison"></div>
+  <p><a href="${shortLink('https://github.com/Gerafftes/Library-of-Minds/blob/main/docs/research-methodology.md').replaceAll('&', '&amp;')}">Published measurements and experiment archives</a></p><div id="lab-comparison"></div>
 </section>
 <section id="lab-run-panel" hidden aria-label="Search results">
   <div class="lab-actions">${button('pause', 'Pause')}${button('resume', 'Resume')}${button('stop', 'Stop')}</div>

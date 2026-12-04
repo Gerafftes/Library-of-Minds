@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 
 const notices = [
   '../engine/src/rng/NOTICES.md',
+  './src/vendor/ha-mr/LICENSE',
   './src/fonts/source-sans.OFL.txt',
   './src/fonts/source-code-pro.OFL.txt',
 ].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8').trim()).join('\n\n')

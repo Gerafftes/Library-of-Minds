@@ -20,13 +20,13 @@
         <a id="babel-link" href="#/babel">Complete Babel</a>
         <a id="search-link" href="#/search">Search</a>
         <a id="research-link" href="#/research">Research Lab</a>
+        <a id="info-link" href="#/info">Info &amp; FAQ</a>
       </nav>
 
       <div id="explorer-view">
       <section class="address-panel" aria-label="Mind navigation">
         <form id="visit-form">
           <label for="address">Model address</label>
-          <p id="address-help" class="visually-hidden">Decimal or 0x hex. Press Enter to visit.</p>
           <div class="address-entry">
             <input id="address" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="64" required aria-describedby="address-help">
             <button type="submit">Visit</button>
@@ -37,6 +37,7 @@
           <button type="button" id="random">Random Mind</button>
           <button type="button" id="next">Next Mind</button>
         </div>
+        <p id="address-help" class="hint field-help">Enter a decimal number or 0x hex. Visit the same address to recreate its weights. <a href="#/info/addresses">How addresses work</a></p>
       </section>
 
       <p class="notice" id="notice" role="status"></p>
@@ -65,7 +66,8 @@
           <h2 id="inference-heading">Inference</h2>
           <form id="run-form">
             <label for="prompt">Prompt</label>
-            <textarea id="prompt" rows="3" spellcheck="false">In the library</textarea>
+            <textarea id="prompt" aria-describedby="generation-help" rows="3" spellcheck="false">In the library</textarea>
+            <p id="generation-help" class="hint field-help">One token is one byte. A character can take several bytes. <a href="#/info/output">Reading the output</a></p>
             <div class="run-settings">
               <label for="byte-limit">Tokens to generate</label>
               <div class="range-control">
@@ -160,7 +162,7 @@
         <section class="babel-navigation" aria-labelledby="babel-heading">
           <div>
             <h2 id="babel-heading">Complete Babel</h2>
-            <p class="hint">A full address stores all 108,288 quantized weights, one byte each.</p>
+            <p class="hint">A full address stores all 108,288 quantized weights, one byte each. <a href="#/info/addresses">Seeds and full addresses</a></p>
           </div>
           <div class="run-actions">
             <button type="button" class="primary" id="babel-random">Random Babel Mind</button>
@@ -353,7 +355,8 @@
                 </div>
                 <div>
                   <label for="search-target">Target answer</label>
-                  <textarea id="search-target" rows="2" spellcheck="false" required aria-describedby="search-target-count"></textarea>
+                  <textarea id="search-target" rows="2" spellcheck="false" required aria-describedby="search-target-count target-help"></textarea>
+                  <p id="target-help" class="hint field-help">For example, try “2 + 2 =” as the prompt and “4” as the target. <a href="#/info/search">How search scores a reply</a></p>
                   <p id="search-target-count" class="hint">0 / 1,024 UTF-8 bytes</p>
                 </div>
                 <div class="search-options">
@@ -460,6 +463,49 @@
         </section>
       </div>
       <div id="research-view" hidden></div>
+      <article id="info-view" class="library-guide" aria-labelledby="info-heading" hidden>
+        <h2 id="info-heading" tabindex="-1">Info &amp; FAQ</h2>
+        <p>Each mind is a small, untrained transformer. To try one, open Explorer, enter an address and select <strong>Run Mind</strong>. Change the prompt to see what the same weights produce. <a href="#/info/faq">Jump to the FAQ</a>.</p>
+
+        <section>
+          <h3 id="info-addresses" tabindex="-1">Where a mind comes from</h3>
+          <p>Explorer uses a 64-bit number as a seed. The browser uses that seed to generate 108,288 weights. A link to the address lets someone else recreate the model.</p>
+          <p>In Complete Babel, the address contains the weights themselves. Each byte holds one signed Q8 value from −128 to 127. Converting an Explorer mind to Q8 rounds its weights and can change its answers. To share the Q8 mind, export its address file.</p>
+        </section>
+
+        <section>
+          <h3 id="info-output" tabindex="-1">Reading a mind’s output</h3>
+          <p>The model reads up to 128 recent bytes. It picks the most likely next byte, adds it to the context and repeats. The byte limit sets where it stops. Hex shows the exact bytes, including values that have no printable character.</p>
+          <p><strong>Valid UTF-8</strong> limits each choice to bytes that can form complete characters within the budget. This can change the output. It does not teach the model a language.</p>
+        </section>
+
+        <section>
+          <h3 id="info-search" tabindex="-1">Finding a particular reply</h3>
+          <p><strong>Exact Match</strong> checks the bytes a candidate actually generates. For a target of <code>AB</code>, both bytes must match in order.</p>
+          <p><strong>Probability Match</strong> scores the target one byte at a time. To score <code>B</code>, it feeds the model the expected <code>A</code>, even if the model would have generated another byte. A high score can therefore accompany a different reply. The model budget limits how many candidates the search checks.</p>
+        </section>
+
+        <section>
+          <h3 id="info-research" tabindex="-1">Testing a repeatable skill</h3>
+          <p>Benchmark Lab tests a model on several prompts with known answers. Weight Lab shows how its values vary by tensor. Keep a model as a comparison before mutating it to see which weights changed.</p>
+          <p>Evolution Lab ranks candidates on discovery tasks and mutates selected parents. Each child has its own address. Experiment Lab compares random search, structured sampling, hill climbing and evolution using the same tasks and inference budget.</p>
+          <p>Once a winner is fixed, validation and held-out tasks test how it handles fresh examples. The lab compares its answers with constant answers, random guesses and shuffled targets. A model that always replies <code>4</code> can get one sum right by chance.</p>
+        </section>
+
+        <section class="library-faq" aria-labelledby="info-faq">
+          <h3 id="info-faq" tabindex="-1">Frequently asked questions</h3>
+          <details><summary>Why do I see gibberish or a replacement character?</summary>
+            <p>The weights have never learned from text. Some output bytes are invalid UTF-8, so the text view may show �. Check the hex view for the original bytes.</p></details>
+          <details><summary>How can I reproduce an answer?</summary>
+            <p>Use the same model address, prompt, byte limit and UTF-8 setting. For a Q8 model, import the full address. Its SHA-256 ID can verify a copy, but cannot recreate the weights on its own.</p></details>
+          <details><summary>What does a color in the weight map mean?</summary>
+            <p>Each cell represents one weight in the selected matrix. Use the color scale to estimate its value. Select a row and column to read the number.</p></details>
+          <details><summary>Where do my prompts and saved runs go?</summary>
+            <p>The browser runs inference on your device. Saved searches and experiments use this browser’s local storage database. Export the JSON before clearing site data or moving to another browser.</p></details>
+          <details><summary>Why is a repeated test marked exploratory?</summary>
+            <p>This browser has already seen held-out results for the same task family. Another seed can reuse some tasks. The label helps you distinguish a repeat from a first independent assessment.</p></details>
+        </section>
+      </article>
       <footer class="footer"><a href="./third-party-notices.txt">Third-party notices</a></footer>
     </main>
     <dialog id="share-dialog" aria-labelledby="share-heading">

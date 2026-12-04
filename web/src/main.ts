@@ -1,4 +1,5 @@
 import './styles.css'
+import { shortLink } from './short-link'
 import { addressRoute, adjacentAddress, parseAddress, parseRoute, randomAddress } from './address'
 import { babelRoute } from './babel-address'
 import { openBabelView } from './babel'
@@ -32,6 +33,15 @@ const babelLink = element<HTMLAnchorElement>('babel-link')
 const searchLink = element<HTMLAnchorElement>('search-link')
 const skipLink = document.querySelector<HTMLAnchorElement>('.skip')!
 const researchLink = element<HTMLAnchorElement>('research-link')
+const infoLink = element<HTMLAnchorElement>('info-link')
+const infoTopics = new Map([
+  ['#/info', 'info-heading'],
+  ['#/info/addresses', 'info-addresses'],
+  ['#/info/output', 'info-output'],
+  ['#/info/search', 'info-search'],
+  ['#/info/research', 'info-research'],
+  ['#/info/faq', 'info-faq'],
+])
 const researchRoute = '#/research'
 const searchRoute = '#/search'
 const isBabelRoute = (hash: string) => hash === babelRoute() || hash.startsWith(`${babelRoute()}/`)
@@ -123,7 +133,7 @@ function visit(requested: string, historyAction: 'replace' | 'push') {
 
 function setRoute(value: string, action: 'replace' | 'push') {
   explorerLink.href = addressRoute(value)
-  if (location.hash === researchRoute || location.hash === searchRoute || isBabelRoute(location.hash)) return
+  if (infoTopics.has(location.hash) || location.hash === researchRoute || location.hash === searchRoute || isBabelRoute(location.hash)) return
   const url = new URL(location.href)
   url.hash = addressRoute(value)
   if (url.hash !== location.hash) {
@@ -137,14 +147,25 @@ function applyRoute() {
   const search = location.hash === searchRoute
   const babel = isBabelRoute(location.hash)
   const research = location.hash === researchRoute
+  const infoTopic = infoTopics.get(location.hash)
+  element('info-view').hidden = !infoTopic
   element('research-view').hidden = !research
-  element('explorer-view').hidden = search || babel || research
+  element('explorer-view').hidden = search || babel || research || !!infoTopic
   element('babel-view').hidden = !babel
   element('search-view').hidden = !search
-  const current = research ? researchLink : search ? searchLink : babel ? babelLink : explorerLink
-  for (const link of [explorerLink, babelLink, searchLink, researchLink]) {
+  const current = infoTopic ? infoLink : research ? researchLink : search ? searchLink : babel ? babelLink : explorerLink
+  for (const link of [explorerLink, babelLink, searchLink, researchLink, infoLink]) {
     if (link === current) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
+  }
+  if (infoTopic) {
+    skipLink.href = '#info-heading'
+    skipLink.textContent = 'Skip to guide'
+    if (infoTopic !== 'info-heading') {
+      element(infoTopic).focus({ preventScroll: true })
+      element(infoTopic).scrollIntoView()
+    }
+    return
   }
   skipLink.href = research ? '#lab-distribution' : search ? '#search-target' : babel ? '#babel-address' : '#address'
   skipLink.textContent = research ? 'Skip to research settings' : search ? 'Skip to search target' : 'Skip to mind address'
@@ -489,14 +510,15 @@ shareButton.addEventListener('click', async () => {
   const id = loaded.id
   const url = new URL(location.href)
   url.hash = addressRoute(loaded.stats.address)
+  const link = url.origin === 'https://gerafftes.github.io' ? shortLink(url.href) : url.href
   showError()
   try {
-    await navigator.clipboard.writeText(url.href)
+    await navigator.clipboard.writeText(link)
     if (loaded?.id === id && !pending) indicate('Mind link copied.')
   } catch {
     if (loaded?.id !== id || pending) return
     const input = element<HTMLInputElement>('share-url')
-    input.value = url.href
+    input.value = link
     element<HTMLDialogElement>('share-dialog').showModal()
     input.focus()
     input.select()

@@ -213,3 +213,15 @@ dialog input { width: 100%; margin-bottom: 0.8rem; font-family: var(--mono); }
   button, .switch-track, .switch-track::after { transition: none; }
   button:active:not(:disabled) { transform: none; }
 }
+
+.address-panel > .field-help { grid-column: 1 / -1; margin: 0; }
+.hint a, .library-guide a { color: var(--accent-text); text-underline-offset: .2em; }
+.field-help { margin-top: .375rem; }
+.library-guide { max-width: 70ch; }
+.library-guide > p, .library-guide section p { margin-top: .625rem; }
+.library-guide section { margin-top: 1.75rem; }
+.library-guide h3 { margin: 0; color: var(--accent-text); scroll-margin-top: 1rem; }
+.library-guide code { font-family: var(--mono); }
+.library-faq details { border-bottom: 1px solid var(--border); }
+.library-faq summary { cursor: pointer; padding: .8rem 0; font-weight: 600; }
+.library-faq details[open] p { margin: 0 0 1rem; }
