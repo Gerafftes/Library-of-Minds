@@ -1,17 +1,20 @@
-//! Resumable search over deterministic v1 minds.
+//! Resumable search over v1 and Complete Babel minds.
 
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use crate::babel::{self, BabelAddress, BabelMind};
 use crate::inference::DecodeContext;
+use crate::rng::{SPLITMIX_GAMMA, splitmix_finalize};
 use crate::tokenizer::greedy;
-use crate::{Mind, VOCAB_SIZE, create_model};
+use crate::{Mind, VOCAB_SIZE, Weights, create_model};
 
 pub const RANDOM_SAMPLER_VERSION: &str = "splitmix64-permutation-v1";
 pub const SEQUENTIAL_SAMPLER_VERSION: &str = "sequential-u64-v1";
 pub const MAX_TARGET_BYTES: usize = 1024;
 pub const MAX_RESULTS: u32 = 1000;
+pub const MAX_BABEL_RESULTS: u32 = (8 * 1024 * 1024 / babel::ADDRESS_BYTES) as u32;
 const MAX_WORK_UNITS: u32 = 16;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,12 +37,26 @@ impl SearchStrategy {
         match self {
             Self::Random { seed } => {
                 // Odd multipliers and xor-shifts permute u64 without repeats.
-                let mut value = seed.wrapping_add(0x9e3779b97f4a7c15_u64.wrapping_mul(offset + 1));
-                value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-                value = (value ^ (value >> 27)).wrapping_mul(0x94d049bb133111eb);
-                Some(value ^ (value >> 31))
+                Some(splitmix_finalize(
+                    seed.wrapping_add(SPLITMIX_GAMMA.wrapping_mul(offset + 1)),
+                ))
             }
             Self::Sequential { start } => start.checked_add(offset),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum BabelSearchStrategy {
+    Random { seed: u64 },
+    Sequential { start: BabelAddress },
+}
+
+impl BabelSearchStrategy {
+    pub fn version(&self) -> &'static str {
+        match self {
+            Self::Random { .. } => babel::RANDOM_SAMPLER_VERSION,
+            Self::Sequential { .. } => babel::SEQUENTIAL_SAMPLER_VERSION,
         }
     }
 }
@@ -56,6 +73,16 @@ pub struct SearchConfig {
     pub prompt: String,
     pub target: String,
     pub strategy: SearchStrategy,
+    pub mode: SearchMode,
+    pub budget: u32,
+    pub max_results: u32,
+}
+
+#[derive(Debug)]
+pub struct BabelSearchConfig {
+    pub prompt: String,
+    pub target: String,
+    pub strategy: BabelSearchStrategy,
     pub mode: SearchMode,
     pub budget: u32,
     pub max_results: u32,
@@ -82,6 +109,26 @@ impl fmt::Display for SearchConfigError {
 }
 
 impl std::error::Error for SearchConfigError {}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BabelSearchConfigError {
+    Common(SearchConfigError),
+    ResultLimit,
+}
+
+impl fmt::Display for BabelSearchConfigError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Common(error) => error.fmt(formatter),
+            Self::ResultLimit => write!(
+                formatter,
+                "Babel result limit must be from 1 to {MAX_BABEL_RESULTS}."
+            ),
+        }
+    }
+}
+
+impl std::error::Error for BabelSearchConfigError {}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -126,41 +173,177 @@ struct Candidate {
     total_log_probability: f64,
 }
 
+enum CandidateSource {
+    V1 {
+        strategy: SearchStrategy,
+        mind: Option<Mind>,
+    },
+    Babel {
+        seed: Option<u64>,
+        address: BabelAddress,
+        weights: Option<Weights>,
+    },
+}
+
+impl CandidateSource {
+    fn prepare(&mut self, checked: u32) {
+        match self {
+            Self::V1 { strategy, mind } => {
+                let address = strategy
+                    .address_at(checked + 1)
+                    .expect("a running search has an unchecked address");
+                if let Some(mind) = mind {
+                    mind.regenerate(address);
+                } else {
+                    *mind = Some(create_model(address));
+                }
+            }
+            Self::Babel {
+                seed,
+                address,
+                weights,
+            } => {
+                if let Some(seed) = seed {
+                    address.fill_seeded(*seed, checked);
+                } else if checked > 0 {
+                    let advanced = address.increment();
+                    debug_assert!(advanced, "a running sequential search cannot wrap");
+                }
+                if let Some(weights) = weights {
+                    address.decode_into(weights);
+                } else {
+                    *weights = Some(address.decode());
+                }
+            }
+        }
+    }
+
+    fn weights(&self) -> &Weights {
+        match self {
+            Self::V1 { mind, .. } => mind.as_ref().map(|mind| &mind.weights),
+            Self::Babel { weights, .. } => weights.as_ref(),
+        }
+        .expect("an active candidate has weights")
+    }
+
+    fn identity(&self) -> (String, String, Option<BabelAddress>) {
+        match self {
+            Self::V1 { mind, .. } => {
+                let mind = mind.as_ref().expect("an active candidate has a mind");
+                (
+                    mind.address().to_string(),
+                    mind.hash_weights().to_owned(),
+                    None,
+                )
+            }
+            Self::Babel { address, .. } => (
+                address.model_id(),
+                self.weights().hash_weights(),
+                Some(address.clone()),
+            ),
+        }
+    }
+
+    fn exhausted(&self, checked: u32) -> bool {
+        match self {
+            Self::V1 { strategy, .. } => strategy.address_at(checked + 1).is_none(),
+            Self::Babel { seed, address, .. } => seed.is_none() && address.is_max(),
+        }
+    }
+}
+
 pub struct SearchSession {
-    config: SearchConfig,
+    prompt: String,
+    target: String,
+    mode: SearchMode,
+    budget: u32,
+    max_results: usize,
     status: SearchStatus,
     checked: u32,
     exact_matches: u32,
     results: Vec<SearchResult>,
+    result_addresses: Vec<BabelAddress>,
     candidate: Option<Candidate>,
-    mind: Option<Mind>,
+    source: Option<CandidateSource>,
     context: DecodeContext,
     generated: Vec<u8>,
 }
 
 impl SearchSession {
     pub fn new(config: SearchConfig) -> Result<Self, SearchConfigError> {
-        if !(1..=MAX_TARGET_BYTES).contains(&config.target.len()) {
-            return Err(SearchConfigError::TargetLength);
-        }
-        if config.budget == 0 {
-            return Err(SearchConfigError::Budget);
-        }
-        if !(1..=MAX_RESULTS).contains(&config.max_results) {
-            return Err(SearchConfigError::ResultLimit);
-        }
-        let generated = Vec::with_capacity(config.target.len());
-        Ok(Self {
-            config,
+        validate_config(
+            &config.target,
+            config.budget,
+            config.max_results,
+            MAX_RESULTS,
+        )?;
+        Ok(Self::configured(
+            config.prompt,
+            config.target,
+            config.mode,
+            config.budget,
+            config.max_results,
+            CandidateSource::V1 {
+                strategy: config.strategy,
+                mind: None,
+            },
+        ))
+    }
+
+    pub fn new_babel(config: BabelSearchConfig) -> Result<Self, BabelSearchConfigError> {
+        validate_config(
+            &config.target,
+            config.budget,
+            config.max_results,
+            MAX_BABEL_RESULTS,
+        )
+        .map_err(|error| match error {
+            SearchConfigError::ResultLimit => BabelSearchConfigError::ResultLimit,
+            other => BabelSearchConfigError::Common(other),
+        })?;
+        let (seed, address) = match config.strategy {
+            BabelSearchStrategy::Random { seed } => (Some(seed), BabelAddress::zero()),
+            BabelSearchStrategy::Sequential { start } => (None, start),
+        };
+        Ok(Self::configured(
+            config.prompt,
+            config.target,
+            config.mode,
+            config.budget,
+            config.max_results,
+            CandidateSource::Babel {
+                seed,
+                address,
+                weights: None,
+            },
+        ))
+    }
+
+    fn configured(
+        prompt: String,
+        target: String,
+        mode: SearchMode,
+        budget: u32,
+        max_results: u32,
+        source: CandidateSource,
+    ) -> Self {
+        let generated = Vec::with_capacity(target.len());
+        Self {
+            prompt,
+            target,
+            mode,
+            budget,
+            max_results: max_results as usize,
             status: SearchStatus::Running,
             checked: 0,
             exact_matches: 0,
             results: Vec::new(),
+            result_addresses: Vec::new(),
             candidate: None,
-            mind: None,
+            source: Some(source),
             context: DecodeContext::new(),
             generated,
-        })
+        }
     }
 
     /// Advance up to 16 units per call. Each unit initializes one mind,
@@ -179,7 +362,7 @@ impl SearchSession {
         SearchProgress {
             status: self.status,
             checked: self.checked,
-            remaining: self.config.budget - self.checked,
+            remaining: self.budget - self.checked,
             exact_matches: self.exact_matches,
             best_score: self
                 .results
@@ -190,6 +373,15 @@ impl SearchSession {
 
     pub fn results(&self) -> &[SearchResult] {
         &self.results
+    }
+
+    /// Fetch a retained Babel result's raw address by one-based run position.
+    pub fn result_address(&self, position: u32) -> Option<&BabelAddress> {
+        let index = self
+            .results
+            .iter()
+            .position(|result| result.position == position)?;
+        self.result_addresses.get(index)
     }
 
     pub fn pause(&mut self) {
@@ -208,24 +400,19 @@ impl SearchSession {
         if matches!(self.status, SearchStatus::Running | SearchStatus::Paused) {
             self.status = SearchStatus::Stopped;
             self.candidate = None;
-            self.mind = None;
+            self.source = None;
         }
     }
 
     fn advance(&mut self, now: &mut impl FnMut() -> f64) {
         let started = now();
+        let source = self
+            .source
+            .as_mut()
+            .expect("a running search has a candidate source");
         let Some(mut candidate) = self.candidate.take() else {
-            let address = self
-                .config
-                .strategy
-                .address_at(self.checked + 1)
-                .expect("a running search has an unchecked address");
-            if let Some(mind) = &mut self.mind {
-                mind.regenerate(address);
-            } else {
-                self.mind = Some(create_model(address));
-            }
-            self.context.start(&self.config.prompt);
+            source.prepare(self.checked);
+            self.context.start(&self.prompt);
             self.generated.clear();
             self.candidate = Some(Candidate {
                 phase: CandidatePhase::Compare(0),
@@ -236,13 +423,13 @@ impl SearchSession {
             return;
         };
 
-        let target = self.config.target.as_bytes();
-        let mind = self.mind.as_ref().expect("an active candidate has a mind");
+        let target = self.target.as_bytes();
+        let weights = source.weights();
         match &mut candidate.phase {
             CandidatePhase::Compare(offset) => {
                 let byte = target[*offset];
-                let logits = self.context.logits(mind);
-                let next_byte = match self.config.mode {
+                let logits = self.context.logits(weights);
+                let next_byte = match self.mode {
                     SearchMode::Exact => {
                         let emitted = greedy(&logits, 0..=u8::MAX);
                         if emitted != byte {
@@ -264,8 +451,8 @@ impl SearchSession {
                 if *offset < target.len() {
                     self.context.push(next_byte);
                 } else if self.should_retain(&candidate) {
-                    if self.config.mode == SearchMode::Probability {
-                        self.context.start(&self.config.prompt);
+                    if self.mode == SearchMode::Probability {
+                        self.context.start(&self.prompt);
                     }
                     candidate.phase = CandidatePhase::Retain;
                 } else {
@@ -274,16 +461,16 @@ impl SearchSession {
                 }
             }
             CandidatePhase::Retain if self.generated.len() < target.len() => {
-                let byte = greedy(&self.context.logits(mind), 0..=u8::MAX);
+                let byte = greedy(&self.context.logits(weights), 0..=u8::MAX);
                 self.generated.push(byte);
                 self.context.push(byte);
             }
             CandidatePhase::Retain => {
-                let weight_hash = mind.hash_weights().to_owned();
-                let total = (self.config.mode == SearchMode::Probability)
+                let (address, weight_hash, raw_address) = source.identity();
+                let total = (self.mode == SearchMode::Probability)
                     .then_some(candidate.total_log_probability);
                 let result = SearchResult {
-                    address: mind.address().to_string(),
+                    address,
                     weight_hash,
                     position: self.checked + 1,
                     generated_bytes: self.generated.clone(),
@@ -292,7 +479,7 @@ impl SearchSession {
                     mean_log_probability: total.map(|value| value / target.len() as f64),
                     duration_ms: candidate.duration_ms + (now() - started).max(0.0),
                 };
-                self.insert_result(result);
+                self.insert_result(result, raw_address);
                 self.record_checked(candidate.exact_match);
                 return;
             }
@@ -302,7 +489,7 @@ impl SearchSession {
     }
 
     fn should_retain(&self, candidate: &Candidate) -> bool {
-        self.results.len() < self.config.max_results as usize
+        self.results.len() < self.max_results
             || self
                 .results
                 .last()
@@ -310,12 +497,16 @@ impl SearchSession {
                 .is_some_and(|last| candidate.total_log_probability > last)
     }
 
-    fn insert_result(&mut self, result: SearchResult) {
+    fn insert_result(&mut self, result: SearchResult, address: Option<BabelAddress>) {
         let index = self
             .results
             .partition_point(|entry| entry.total_log_probability >= result.total_log_probability);
-        if self.results.len() == self.config.max_results as usize {
+        if self.results.len() == self.max_results {
             self.results.pop();
+            self.result_addresses.pop();
+        }
+        if let Some(address) = address {
+            self.result_addresses.insert(index, address);
         }
         self.results.insert(index, result);
     }
@@ -323,24 +514,55 @@ impl SearchSession {
     fn record_checked(&mut self, exact_match: bool) {
         self.checked += 1;
         self.exact_matches += u32::from(exact_match);
-        self.status = if self.checked == self.config.budget {
+        self.status = if self.checked == self.budget {
             SearchStatus::Completed
-        } else if self.config.strategy.address_at(self.checked + 1).is_none() {
+        } else if self
+            .source
+            .as_ref()
+            .is_some_and(|source| source.exhausted(self.checked))
+        {
             SearchStatus::Exhausted
         } else {
             return;
         };
-        self.mind = None;
+        self.source = None;
     }
+}
+
+fn validate_config(
+    target: &str,
+    budget: u32,
+    max_results: u32,
+    cap: u32,
+) -> Result<(), SearchConfigError> {
+    if !(1..=MAX_TARGET_BYTES).contains(&target.len()) {
+        return Err(SearchConfigError::TargetLength);
+    }
+    if budget == 0 {
+        return Err(SearchConfigError::Budget);
+    }
+    if !(1..=cap).contains(&max_results) {
+        return Err(SearchConfigError::ResultLimit);
+    }
+    Ok(())
 }
 
 /// Sum the target byte log probabilities by feeding each true byte back as context.
 pub fn score_target(mind: &Mind, prompt: &str, target: &[u8]) -> f64 {
+    score_weights(&mind.weights, prompt, target)
+}
+
+/// Sum the target byte log probabilities for a decoded Babel mind.
+pub fn score_babel_target(mind: &BabelMind, prompt: &str, target: &[u8]) -> f64 {
+    score_weights(&mind.weights, prompt, target)
+}
+
+fn score_weights(weights: &Weights, prompt: &str, target: &[u8]) -> f64 {
     let mut context = DecodeContext::new();
     context.start(prompt);
     let mut total = 0.0;
     for &byte in target {
-        total += log_probability(&context.logits(mind), byte);
+        total += log_probability(&context.logits(weights), byte);
         context.push(byte);
     }
     total

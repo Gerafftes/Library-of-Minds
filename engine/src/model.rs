@@ -68,10 +68,6 @@ impl Mind {
     }
 
     pub fn get_model_statistics(&self) -> ModelStatistics<'_> {
-        let matrices = SPECS
-            .iter()
-            .filter_map(|spec| matrix_info(spec.name, spec.shape))
-            .collect();
         ModelStatistics {
             address: self.address.to_string(),
             weight_hash: self.hash_weights(),
@@ -82,20 +78,34 @@ impl Mind {
             feedforward_dim: FEEDFORWARD_DIM,
             context_length: CONTEXT_LENGTH,
             vocabulary_size: VOCAB_SIZE,
-            matrices,
+            matrices: matrix_infos(),
         }
     }
 
     pub fn get_weight_matrix(&self, name: &str) -> Option<WeightMatrix<'_>> {
-        let (index, spec) = SPECS
-            .iter()
-            .enumerate()
-            .find(|(_, spec)| spec.name == name)?;
-        Some(WeightMatrix {
-            info: matrix_info(spec.name, spec.shape)?,
-            values: &self.weights.0[index],
-        })
+        weight_matrix(&self.weights, name)
     }
+}
+
+pub(crate) fn matrix_infos() -> Vec<MatrixInfo> {
+    SPECS
+        .iter()
+        .filter_map(|spec| matrix_info(spec.name, spec.shape))
+        .collect()
+}
+
+pub(crate) fn weight_matrix<'model>(
+    weights: &'model Weights,
+    name: &str,
+) -> Option<WeightMatrix<'model>> {
+    let (index, spec) = SPECS
+        .iter()
+        .enumerate()
+        .find(|(_, spec)| spec.name == name)?;
+    Some(WeightMatrix {
+        info: matrix_info(spec.name, spec.shape)?,
+        values: &weights.0[index],
+    })
 }
 
 fn matrix_info(name: &'static str, shape: &[usize]) -> Option<MatrixInfo> {

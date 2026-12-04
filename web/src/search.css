@@ -58,6 +58,7 @@
 .search-result { padding-block: 0.75rem; border-top: 1px solid var(--border); }
 .search-result-header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .search-result-header a { color: var(--accent-text); text-underline-offset: 0.2em; font-family: var(--mono); overflow-wrap: anywhere; }
+.search-result-header code { font-family: var(--mono); overflow-wrap: anywhere; }
 .search-result summary { width: fit-content; min-height: 2rem; padding-block: 0.375rem; color: var(--accent-text); font-size: 0.875rem; cursor: pointer; }
 .search-result-details dl { display: grid; gap: 0.25rem 0.875rem; }
 .search-result-details dt { grid-column: 1; color: var(--muted); font-size: 0.875rem; }

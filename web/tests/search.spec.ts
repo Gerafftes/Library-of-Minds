@@ -27,7 +27,7 @@ test('finds a real exact answer, persists it and opens the same model', async ({
   await found.click();
   await expect(page).toHaveURL(/#\/mind\/v1\/226$/);
   await expect(page.locator('#weight-hash')).toHaveText(archive.results[0].weight_hash);
-  await page.getByLabel('Prompt', { exact: true }).fill(exact.config.prompt);
+  await page.locator('#explorer-view').getByLabel('Prompt', { exact: true }).fill(exact.config.prompt);
   await page.getByRole('slider', { name: 'Tokens to generate' }).press('Home');
   await page.locator('#run').click();
   await expect(page.locator('#run-status')).toHaveText('Complete');

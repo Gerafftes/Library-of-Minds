@@ -1,5 +1,7 @@
 import './styles.css'
 import { addressRoute, adjacentAddress, parseAddress, parseRoute, randomAddress } from './address'
+import { babelRoute } from './babel-address'
+import { openBabelView } from './babel'
 import { clearHeatmap, drawHeatmap } from './heatmap'
 import type { MatrixInfo, Reply, Request, Statistics } from './protocol'
 import { openSearchView } from './search'
@@ -26,9 +28,11 @@ const rowInput = element<HTMLInputElement>('matrix-row')
 const columnInput = element<HTMLInputElement>('matrix-column')
 const errorNotice = element('error')
 const explorerLink = element<HTMLAnchorElement>('explorer-link')
+const babelLink = element<HTMLAnchorElement>('babel-link')
 const searchLink = element<HTMLAnchorElement>('search-link')
 const skipLink = document.querySelector<HTMLAnchorElement>('.skip')!
 const searchRoute = '#/search'
+const isBabelRoute = (hash: string) => hash === babelRoute() || hash.startsWith(`${babelRoute()}/`)
 const worker = new Worker(new URL('./mind-worker.ts', import.meta.url), { type: 'module' })
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true })
 const maxImportSize = 2 * 1024 * 1024
@@ -117,7 +121,7 @@ function visit(requested: string, historyAction: 'replace' | 'push') {
 
 function setRoute(value: string, action: 'replace' | 'push') {
   explorerLink.href = addressRoute(value)
-  if (location.hash === searchRoute) return
+  if (location.hash === searchRoute || isBabelRoute(location.hash)) return
   const url = new URL(location.href)
   url.hash = addressRoute(value)
   if (url.hash !== location.hash) {
@@ -129,16 +133,23 @@ function setRoute(value: string, action: 'replace' | 'push') {
 
 function applyRoute() {
   const search = location.hash === searchRoute
-  element('explorer-view').hidden = search
+  const babel = isBabelRoute(location.hash)
+  element('explorer-view').hidden = search || babel
+  element('babel-view').hidden = !babel
   element('search-view').hidden = !search
-  const current = search ? searchLink : explorerLink
-  const other = search ? explorerLink : searchLink
-  current.setAttribute('aria-current', 'page')
-  other.removeAttribute('aria-current')
-  skipLink.href = search ? '#search-target' : '#address'
+  const current = search ? searchLink : babel ? babelLink : explorerLink
+  for (const link of [explorerLink, babelLink, searchLink]) {
+    if (link === current) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+  skipLink.href = search ? '#search-target' : babel ? '#babel-address' : '#address'
   skipLink.textContent = search ? 'Skip to search target' : 'Skip to mind address'
   if (search) {
     openSearchView()
+    return
+  }
+  if (babel) {
+    openBabelView(location.hash, loaded?.stats.address ?? setting('address') ?? undefined)
     return
   }
 
@@ -382,7 +393,7 @@ window.addEventListener('hashchange', () => {
 })
 skipLink.addEventListener('click', (event) => {
   event.preventDefault()
-  const destination = location.hash === searchRoute ? element('search-target') : address
+  const destination = element(skipLink.hash.slice(1))
   destination.focus()
 })
 

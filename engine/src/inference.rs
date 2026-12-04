@@ -2,7 +2,9 @@ use std::fmt;
 
 use crate::tokenizer::{Utf8Constraint, greedy};
 use crate::weights::{BLOCK_TENSORS, EMBEDDING_TENSORS, READOUT_START};
-use crate::{BLOCKS, CONTEXT_LENGTH, EMBEDDING_DIM, FEEDFORWARD_DIM, HEADS, Mind, VOCAB_SIZE};
+use crate::{
+    BLOCKS, CONTEXT_LENGTH, EMBEDDING_DIM, FEEDFORWARD_DIM, HEADS, Mind, VOCAB_SIZE, Weights,
+};
 
 const D: usize = EMBEDDING_DIM;
 const HEAD_WIDTH: usize = D / HEADS;
@@ -42,8 +44,8 @@ impl Cache {
         }
     }
 
-    fn advance(&mut self, mind: &Mind, token: u8, position: usize) -> [f32; D] {
-        let tensors = &mind.weights.0;
+    fn advance(&mut self, weights: &Weights, token: u8, position: usize) -> [f32; D] {
+        let tensors = &weights.0;
         let start = usize::from(token) * D;
         let mut hidden =
             std::array::from_fn(|i| tensors[0][start + i] + tensors[1][position * D + i]);
@@ -116,12 +118,14 @@ impl DecodeContext {
         self.prepared = 0;
     }
 
-    pub(crate) fn logits(&mut self, mind: &Mind) -> [f32; VOCAB_SIZE] {
+    pub(crate) fn logits(&mut self, weights: &Weights) -> [f32; VOCAB_SIZE] {
         let mut hidden = [0.0; D];
         for position in self.prepared..self.length {
-            hidden = self.cache.advance(mind, self.context[position], position);
+            hidden = self
+                .cache
+                .advance(weights, self.context[position], position);
         }
-        readout(mind, &hidden)
+        readout(weights, &hidden)
     }
 
     pub(crate) fn push(&mut self, token: u8) {
@@ -159,11 +163,16 @@ impl Generation {
         self.constraint = valid_utf8.then(Utf8Constraint::default);
     }
 
-    pub(crate) fn step(&mut self, mind: &Mind) -> Option<u8> {
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn stop(&mut self) {
+        self.left = 0;
+    }
+
+    pub(crate) fn step(&mut self, weights: &Weights) -> Option<u8> {
         if self.left == 0 {
             return None;
         }
-        let logits = self.context.logits(mind);
+        let logits = self.context.logits(weights);
         let token = match &mut self.constraint {
             Some(utf8) => utf8.select(&logits, self.left),
             None => greedy(&logits, 0..=u8::MAX),
@@ -177,22 +186,38 @@ impl Generation {
 impl Mind {
     /// Return all 256 logits for every position of one causal byte sequence.
     pub fn forward(&self, tokens: &[u8]) -> Result<Vec<[f32; VOCAB_SIZE]>, ContextError> {
-        if tokens.is_empty() || tokens.len() > CONTEXT_LENGTH {
-            return Err(ContextError);
-        }
-        let mut cache = Cache::new();
-        Ok(tokens
-            .iter()
-            .enumerate()
-            .map(|(position, &token)| readout(self, &cache.advance(self, token, position)))
-            .collect())
+        forward(&self.weights, tokens)
     }
 
     pub fn generate_text(&self, prompt: &str, max_bytes: usize, valid_utf8: bool) -> Vec<u8> {
-        let mut generation = Generation::new();
-        generation.start(prompt, max_bytes, valid_utf8);
-        std::iter::from_fn(|| generation.step(self)).collect()
+        generate_text(&self.weights, prompt, max_bytes, valid_utf8)
     }
+}
+
+pub(crate) fn forward(
+    weights: &Weights,
+    tokens: &[u8],
+) -> Result<Vec<[f32; VOCAB_SIZE]>, ContextError> {
+    if tokens.is_empty() || tokens.len() > CONTEXT_LENGTH {
+        return Err(ContextError);
+    }
+    let mut cache = Cache::new();
+    Ok(tokens
+        .iter()
+        .enumerate()
+        .map(|(position, &token)| readout(weights, &cache.advance(weights, token, position)))
+        .collect())
+}
+
+pub(crate) fn generate_text(
+    weights: &Weights,
+    prompt: &str,
+    max_bytes: usize,
+    valid_utf8: bool,
+) -> Vec<u8> {
+    let mut generation = Generation::new();
+    generation.start(prompt, max_bytes, valid_utf8);
+    std::iter::from_fn(|| generation.step(weights)).collect()
 }
 
 fn dot(left: &[f32], right: &[f32]) -> f32 {
@@ -255,8 +280,8 @@ fn gelu(value: f32) -> f32 {
     0.5 * value * (1.0 + libm::erff(value * std::f32::consts::FRAC_1_SQRT_2))
 }
 
-fn readout(mind: &Mind, hidden: &[f32; D]) -> [f32; VOCAB_SIZE] {
-    let tensors = &mind.weights.0;
+fn readout(weights: &Weights, hidden: &[f32; D]) -> [f32; VOCAB_SIZE] {
+    let tensors = &weights.0;
     let normalized = layer_norm(hidden, &tensors[READOUT_START], &tensors[READOUT_START + 1]);
     linear(
         &normalized,

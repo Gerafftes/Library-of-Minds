@@ -46,6 +46,7 @@ jobs:
         run: |
           cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example native_parity | node tests/wasm-parity.mjs
           cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example search_parity | node tests/wasm-search-parity.mjs
+          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example babel_parity | node tests/wasm-babel-parity.mjs
       - name: Build and test the website
         working-directory: web
         run: |

@@ -1,4 +1,5 @@
-import init, { WasmSearch } from './wasm/mind_engine.js'
+import init, { WasmBabelSearch, WasmSearch } from './wasm/mind_engine.js'
+import type { BabelBytes } from './babel-address'
 import { initialProgress, isActive } from './search-protocol'
 import type { SearchProgress, SearchRequest, SearchResult, SearchSnapshot, StopReason } from './search-protocol'
 
@@ -13,7 +14,8 @@ interface Run {
   elapsed: number
   activeSince?: number
   timer?: ReturnType<typeof setTimeout>
-  mind?: WasmSearch
+  mind?: WasmBabelSearch | WasmSearch
+  retained: Set<number>
   memory?: WebAssembly.Memory
   lastReport: number
   lastResultsAt: number
@@ -43,13 +45,24 @@ function publish(run: Run, forceResults = false, reason: StopReason = null) {
     wasm_bytes: run.memory?.buffer.byteLength,
     stop_reason: reason,
   }
+  const transfer: Transferable[] = []
   if (forceResults || (now - run.lastResultsAt >= 1000 && run.progress.checked !== run.lastResultsChecked)) {
     snapshot.results = run.mind ? JSON.parse(run.mind.results()) as SearchResult[] : []
+    if (run.mind instanceof WasmBabelSearch) {
+      snapshot.addresses = new Map()
+      for (const result of snapshot.results) {
+        if (run.retained.has(result.position)) continue
+        const bytes = run.mind.resultAddress(result.position) as BabelBytes
+        snapshot.addresses.set(result.address, bytes)
+        transfer.push(bytes.buffer)
+      }
+      run.retained = new Set(snapshot.results.map((result) => result.position))
+    }
     run.lastResultsAt = now
     run.lastResultsChecked = run.progress.checked
   }
   run.lastReport = now
-  scope.postMessage(snapshot)
+  scope.postMessage(snapshot, transfer)
 }
 
 function release(run: Run) {
@@ -115,7 +128,7 @@ function slice(run: Run) {
 
 async function start(request: Extract<SearchRequest, { type: 'start' }>) {
   if (active) return
-  const { time_limit_ms, ...config } = request.config
+  const { time_limit_ms, space, sequential_limit: _sequentialLimit, ...config } = request.config
   const run: Run = {
     id: request.id,
     progress: initialProgress(request.config),
@@ -124,13 +137,17 @@ async function start(request: Extract<SearchRequest, { type: 'start' }>) {
     lastReport: 0,
     lastResultsAt: -Infinity,
     lastResultsChecked: 0,
+    retained: new Set(),
   }
   active = run
   try {
     const { memory } = await (engine ??= init())
     if (active !== run) return
     run.memory = memory
-    run.mind = new WasmSearch(JSON.stringify(config))
+    const configJson = JSON.stringify(config)
+    run.mind = space === 'q8'
+      ? new WasmBabelSearch(configJson, request.sequentialAddress ?? new Uint8Array())
+      : new WasmSearch(configJson)
     if (run.progress.status === 'paused') run.mind.pause()
     else run.activeSince = performance.now()
     publish(run)

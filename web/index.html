@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#1c1d1f">
-    <meta name="description" content="Explore untrained Transformers indexed by 64-bit addresses. Inference and weight inspection run in your browser.">
+    <meta name="description" content="Explore untrained Transformers in the Seed Library and Complete Babel. Inference and weight inspection run in your browser.">
     <title>Library of Minds</title>
   </head>
   <body>
@@ -17,6 +17,7 @@
 
       <nav class="view-nav" aria-label="Library">
         <a id="explorer-link" href="#" aria-current="page">Explorer</a>
+        <a id="babel-link" href="#/babel">Complete Babel</a>
         <a id="search-link" href="#/search">Search</a>
       </nav>
 
@@ -154,6 +155,182 @@
       </details>
       </div>
 
+      <div id="babel-view" hidden>
+        <section class="babel-navigation" aria-labelledby="babel-heading">
+          <h2 id="babel-heading">Complete Babel</h2>
+          <div class="run-actions">
+            <button type="button" class="primary" id="babel-random">Random Babel Mind</button>
+            <button type="button" id="babel-previous" disabled>Previous Mind</button>
+            <button type="button" id="babel-next" disabled>Next Mind</button>
+            <button type="button" id="babel-import">Import Address</button>
+            <input id="babel-file" type="file" accept=".babel,.hex,.txt" hidden>
+          </div>
+          <div class="babel-inputs">
+            <form id="babel-seed-form">
+              <label for="babel-seed">64-bit seed</label>
+              <div class="address-entry">
+                <input id="babel-seed" value="0" maxlength="64" spellcheck="false" autocomplete="off" required>
+                <button type="submit" id="babel-seeded">Seeded Babel Mind</button>
+              </div>
+            </form>
+            <form id="babel-convert-form">
+              <label for="babel-v1-address">V1 model address</label>
+              <div class="address-entry">
+                <input id="babel-v1-address" value="0" maxlength="64" spellcheck="false" autocomplete="off" required>
+                <button type="submit" id="babel-convert">Convert v1 Mind</button>
+              </div>
+            </form>
+          </div>
+          <form id="babel-visit-form">
+            <label for="babel-address">Raw Q8 address (hex)</label>
+            <textarea id="babel-address" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" required aria-describedby="babel-address-help"></textarea>
+            <div class="run-actions">
+              <button type="submit" id="babel-visit">Visit Address</button>
+              <p id="babel-address-help" class="hint">216,576 hex characters. You can also import a .babel or hex file.</p>
+            </div>
+          </form>
+        </section>
+        <p id="babel-notice" class="notice" role="status"></p>
+        <p id="babel-error" class="notice error" role="alert" hidden></p>
+
+        <section class="babel-details" aria-label="Babel model details">
+          <dl class="search-metrics babel-metrics">
+            <div><dt>Address version</dt><dd id="babel-version">babel-q8-v1</dd></div>
+            <div><dt>Model space</dt><dd id="babel-space">256^108288 = 2^866304 models</dd></div>
+            <div><dt>Trainable parameters</dt><dd id="babel-parameters">108,288</dd></div>
+            <div><dt>Format</dt><dd id="babel-format">Q8 · signed int8, fixed per-tensor scales</dd></div>
+            <div><dt>Raw address size</dt><dd id="babel-address-size">108,288 bytes</dd></div>
+            <div><dt>Theoretical FP32 weight size</dt><dd id="babel-theoretical-size">433,152 bytes</dd></div>
+          </dl>
+          <div class="babel-fingerprints">
+            <dl class="fingerprint">
+              <dt class="hint">Model ID (SHA-256)</dt>
+              <dd><code id="babel-model-id">–</code></dd>
+            </dl>
+            <dl class="fingerprint">
+              <dt class="hint">Raw address prefix (hex)</dt>
+              <dd><code id="babel-address-prefix">–</code></dd>
+            </dl>
+          </div>
+          <div class="run-actions">
+            <button type="button" id="babel-export" disabled>Export Address (.babel)</button>
+            <button type="button" id="babel-export-hex" disabled>Export Raw Hex</button>
+            <button type="button" id="babel-search">Search Babel</button>
+          </div>
+          <details class="architecture">
+            <summary>Weight hash (SHA-256)</summary>
+            <code id="babel-weight-hash">–</code>
+          </details>
+        </section>
+
+        <div class="workspace">
+          <section class="pane inference" aria-labelledby="babel-inference-heading">
+            <h2 id="babel-inference-heading">Inference</h2>
+            <form id="babel-run-form">
+              <label for="babel-prompt">Prompt</label>
+              <textarea id="babel-prompt" rows="3" spellcheck="false">In the library</textarea>
+              <div class="run-settings babel-run-settings">
+                <div>
+                  <label for="babel-byte-limit">Bytes to generate</label>
+                  <input id="babel-byte-limit" type="number" min="1" max="128" value="48" step="1" required>
+                </div>
+                <label class="switch">
+                  <input id="babel-valid-utf8" type="checkbox" role="switch">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  Valid UTF-8
+                </label>
+              </div>
+              <div class="run-actions">
+                <button type="submit" id="babel-run" class="primary" disabled>Run Mind</button>
+                <button type="button" id="babel-stop" disabled>Stop</button>
+                <span id="babel-run-status" class="hint" role="status">Ready after loading</span>
+              </div>
+            </form>
+            <div class="output">
+              <p id="babel-byte-count" class="run-metrics">0 bytes</p>
+              <p class="label">Generated text</p>
+              <pre id="babel-decoded" tabindex="0" aria-label="Generated text">–</pre>
+              <p class="label">Generated bytes (hex)</p>
+              <pre id="babel-raw-hex" tabindex="0" aria-label="Raw bytes in hexadecimal">–</pre>
+            </div>
+            <section id="babel-conversion" class="babel-conversion" aria-labelledby="babel-conversion-heading" hidden>
+              <h2 id="babel-conversion-heading">V1 conversion</h2>
+              <dl class="search-metrics babel-metrics">
+                <div><dt>Source address</dt><dd id="babel-conversion-source">–</dd></div>
+                <div><dt>Weight MAE</dt><dd id="babel-conversion-mae">–</dd></div>
+                <div><dt>Weight RMSE</dt><dd id="babel-conversion-rmse">–</dd></div>
+                <div><dt>Weight max error</dt><dd id="babel-conversion-max">–</dd></div>
+                <div><dt>Saturated weights</dt><dd id="babel-conversion-saturation">–</dd></div>
+              </dl>
+              <button type="button" id="babel-compare">Compare Generated Outputs</button>
+              <p class="hint">Uses the prompt and byte limit above with unrestricted byte generation.</p>
+              <div id="babel-comparison" class="output" hidden>
+                <dl class="search-metrics babel-metrics" aria-label="Initial last-position logit errors">
+                  <div><dt>Initial logit MAE</dt><dd id="babel-logit-mae">–</dd></div>
+                  <div><dt>Initial logit RMSE</dt><dd id="babel-logit-rmse">–</dd></div>
+                  <div><dt>Initial logit max error</dt><dd id="babel-logit-max">–</dd></div>
+                  <div><dt>Matching prefix bytes</dt><dd id="babel-matching-prefix">–</dd></div>
+                  <div><dt>Matching bytes</dt><dd id="babel-matching-bytes">–</dd></div>
+                </dl>
+                <p class="label">Original v1 output (hex)</p>
+                <pre id="babel-original-output" tabindex="0" aria-label="Original v1 output in hexadecimal">–</pre>
+                <p class="label">Converted Q8 output (hex)</p>
+                <pre id="babel-converted-output" tabindex="0" aria-label="Converted Q8 output in hexadecimal">–</pre>
+              </div>
+            </section>
+          </section>
+          <section class="pane weights" aria-labelledby="babel-weight-heading">
+            <h2 id="babel-weight-heading">Weights</h2>
+            <div class="babel-inputs">
+              <div><label for="babel-matrix">Weight matrix</label><select id="babel-matrix" disabled><option>Load a mind</option></select></div>
+              <div>
+                <label for="babel-weight-format">Heatmap values</label>
+                <select id="babel-weight-format" disabled>
+                  <option value="q8">Q8 integers</option>
+                  <option value="fp32">FP32 dequantized</option>
+                </select>
+              </div>
+            </div>
+            <figure class="matrix">
+              <div class="matrix-chart">
+                <div class="matrix-plot">
+                  <span class="matrix-y-label">Row index</span>
+                  <div class="matrix-y-ticks" aria-hidden="true"></div>
+                  <div class="heatmap">
+                    <canvas id="babel-heatmap" width="64" height="64" role="img" aria-label="Babel weight heatmap"></canvas>
+                    <span id="babel-matrix-marker" class="matrix-marker" aria-hidden="true" hidden></span>
+                  </div>
+                  <div class="matrix-x-ticks" aria-hidden="true"></div>
+                  <span class="matrix-x-label">Column index</span>
+                </div>
+                <div class="matrix-colorbar" aria-label="Weight scale">
+                  <span>Weight</span>
+                  <div class="matrix-color-scale">
+                    <div class="matrix-color-gradient" aria-hidden="true"></div>
+                    <div class="matrix-color-ticks" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+              <figcaption class="matrix-description">
+                <span id="babel-matrix-size">–</span>
+                <span id="babel-matrix-value" class="matrix-value">–</span>
+              </figcaption>
+            </figure>
+            <div class="matrix-picker">
+              <label for="babel-matrix-row">Row</label>
+              <input type="number" id="babel-matrix-row" min="0" value="0" step="1" disabled>
+              <label for="babel-matrix-column">Column</label>
+              <input type="number" id="babel-matrix-column" min="0" value="0" step="1" disabled>
+            </div>
+            <figure class="babel-histogram">
+              <figcaption>Q8 histogram <span id="babel-histogram-count" class="hint"></span></figcaption>
+              <canvas id="babel-histogram" width="512" height="112" role="img" aria-label="Histogram of signed Q8 weights"></canvas>
+              <div class="babel-histogram-axis" aria-hidden="true"><span>−128</span><span>0</span><span>127</span></div>
+            </figure>
+          </section>
+        </div>
+      </div>
+
       <div id="search-view" hidden>
         <div class="search-workspace">
           <section aria-labelledby="search-heading">
@@ -172,6 +349,13 @@
                 </div>
                 <div class="search-options">
                   <div>
+                    <label for="search-space">Model space</label>
+                    <select id="search-space">
+                      <option value="v1">Seed Library – v1</option>
+                      <option value="q8">Complete Babel – Q8</option>
+                    </select>
+                  </div>
+                  <div>
                     <label for="search-strategy">Strategy</label>
                     <select id="search-strategy">
                       <option value="random">Random</option>
@@ -185,7 +369,7 @@
                       <option value="probability">Probability</option>
                     </select>
                   </div>
-                  <div>
+                  <div id="search-address-group">
                     <label for="search-address" id="search-address-label">Search seed</label>
                     <input id="search-address" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="64" value="0" required aria-describedby="search-address-help">
                     <p class="hint" id="search-address-help">64-bit decimal or 0x hex</p>
@@ -200,8 +384,19 @@
                   </div>
                   <div>
                     <label for="search-max-results">Max retained results</label>
-                    <input id="search-max-results" type="number" min="1" max="1000" value="20" step="1" required>
+                    <input id="search-max-results" type="number" min="1" max="1000" value="20" step="1" required aria-describedby="search-max-results-help">
+                    <p class="hint" id="search-max-results-help" hidden></p>
                   </div>
+                </div>
+                <div id="search-babel-start" hidden>
+                  <label for="search-babel-address">Starting Q8 address (hex)</label>
+                  <textarea id="search-babel-address" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-describedby="search-babel-help"></textarea>
+                  <div class="run-actions">
+                    <button type="button" id="search-babel-import">Import Start Address</button>
+                    <input type="file" id="search-babel-file" accept=".babel,.hex,.txt" hidden>
+                    <span class="hint" id="search-babel-help">Paste the full raw address or import a .babel or hex file.</span>
+                  </div>
+                  <p class="hint" id="search-babel-file-status" role="status"></p>
                 </div>
                 <p id="search-mode-help" class="hint">Check whether the greedy output matches the target within the same byte budget.</p>
               </fieldset>

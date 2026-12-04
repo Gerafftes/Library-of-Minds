@@ -1,6 +1,7 @@
 //! Deterministic FP32 byte Transformer used by Library of Minds.
 
 mod address;
+pub mod babel;
 mod export;
 mod inference;
 mod model;

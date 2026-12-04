@@ -5,8 +5,15 @@ mod ziggurat;
 
 use ziggurat::{DENSITIES, INV_TAIL_START, TAIL_START, THRESHOLDS, WIDTHS};
 
+pub(crate) const SPLITMIX_GAMMA: u64 = 0x9e37_79b9_7f4a_7c15;
 const PCG_MULTIPLIER: u128 = 0x2360_ed05_1fc6_5da4_4385_df64_9fcc_f645;
 const TWO_TO_NEG_53: f64 = 1.0 / (1_u64 << 53) as f64;
+
+pub(crate) fn splitmix_finalize(mut value: u64) -> u64 {
+    value = (value ^ (value >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    value = (value ^ (value >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    value ^ (value >> 31)
+}
 
 pub(crate) struct NumpyRng {
     state: u128,
