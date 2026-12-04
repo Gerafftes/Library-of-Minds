@@ -34,6 +34,19 @@ fn round_trips_full_tensor_stream_and_every_signed_q8_code() {
 }
 
 #[test]
+fn one_parameter_round_trips_all_256_codes() {
+    let mut raw = vec![0; ADDRESS_BYTES];
+    for code in 0..=u8::MAX {
+        raw[0] = code;
+        let address = BabelAddress::from_bytes(&raw).unwrap();
+        let mind = BabelMind::new(address.clone());
+        let matrix = mind.get_weight_matrix("token_embedding.weight").unwrap();
+        assert_eq!(matrix.values[0], f32::from(code as i8) / 1024.0);
+        assert_eq!(encode_weights(&decode_address(&address)).as_bytes(), raw);
+    }
+}
+
+#[test]
 fn address_arithmetic_and_file_validation_cover_boundary_cases() {
     let mut raw = vec![0; ADDRESS_BYTES];
     raw[..3].copy_from_slice(&[255, 255, 1]);
