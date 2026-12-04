@@ -1,104 +1,82 @@
 <h1 align="center">Library of Minds</h1>
 
-Explore and search untrained Transformers in two model spaces. The browser builds the weights and runs inference on your device.
+<p align="center">
+  <a href="https://gerafftes.github.io/Library-of-Minds/"><img src="https://img.shields.io/badge/demo-GitHub%20Pages-32694e" alt="Demo on GitHub Pages"></a>
+  <a href="docs/browser-engine.md"><img src="https://img.shields.io/badge/engine-Rust%20%2F%20WebAssembly-86551d" alt="Rust and WebAssembly engine"></a>
+  <a href="docs/reference.md"><img src="https://img.shields.io/badge/reference-Python%203.12%2B-37688c" alt="Python 3.12+ reference app"></a>
+</p>
 
-[**Open Library of Minds**](https://gerafftes.github.io/Library-of-Minds/) · [Search](https://gerafftes.github.io/Library-of-Minds/#/search) · [Complete Babel](https://gerafftes.github.io/Library-of-Minds/#/babel) · [Research Lab](https://gerafftes.github.io/Library-of-Minds/#/research)
+Pick an address. Your browser uses it to build an untrained transformer. Run it twice with the same address, prompt and settings, and you get the same bytes. The Rust engine runs on your device through WebAssembly.
 
-- **Seed Library** — visit a 64-bit v1 address, generate bytes, inspect tensors and exchange Safetensors files.
-- **Search** — find exact byte matches or rank candidates by target likelihood in either model space. Search results stay in your browser and can be exchanged as JSON. [Search guide](docs/search-engine.md)
-- **Complete Babel** — visit any combination of 108,288 signed Q8 weights, inspect its histogram, convert a v1 mind, or share its complete address as a `.babel` file. [Format and benchmarks](docs/complete-babel.md)
+[Open the browser app](https://gerafftes.github.io/Library-of-Minds/) · [Info & FAQ](https://gerafftes.github.io/Library-of-Minds/#/info)
 
-- **Research Lab** evaluates eight byte-level task families, inspects Q8 weights and compares random sampling, hill climbing and population evolution. [Measured experiments and archives](docs/research-methodology.md)
+![Explorer running model 226 with the prompt What is 2+2? and its weight heatmap](docs/app.png)
+
+## Try model 226
+
+1. Open [model 226 in Explorer](https://gerafftes.github.io/Library-of-Minds/#/mind/v1/226). Enter `What is 2+2?` exactly as written.
+2. Set **Tokens to generate** to **1**. Turn off **Valid UTF-8**.
+3. Click **Run Mind**. The model returns `4` (hex `34`).
+
+Try another sum with the same model. One correct byte is weak evidence of arithmetic ability.
+
+## Explore the library
+
+- **Explorer** builds each model from a 64-bit seed. Visit neighboring seeds, inspect a weight matrix or export the weights as Safetensors.
+- **Complete Babel** stores the weights in the address itself. Its 108,288 bytes each hold one signed Q8 weight. Inspect their distribution, convert a seed model to Q8 or share a `.babel` address file. [Address format](docs/complete-babel.md)
+- **Search** looks for a reply in either model space. Find exact matches or rank models by how likely they make your target. Share saved runs as JSON. [Search guide](docs/search-engine.md)
+- **Research Lab** tests eight families of byte-level tasks. Change a few weights and compare the results. Run random search, structured sampling, hill climbing or evolution on the same tasks. [Benchmark guide](docs/intelligence-benchmark.md)
+
+We tested character repetition on fresh prompts and symbols. Thirty selections produced 29 distinct winners. Each scored **0 out of 64** on the held-out tasks. [Results and experiment archives](docs/research-methodology.md)
 
 ## Run the browser app locally
 
-Use Rust 1.96 and Node.js 22.12 or later.
+From the repository root, use Rust 1.96 and Node.js 22.12 or later.
 
 ```bash
-rustup target add wasm32-unknown-unknown && cargo install wasm-bindgen-cli --version 0.2.106 --locked
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.106 --locked
 sh engine/build-wasm.sh
 cd web && npm ci && npm run build && npm run preview
 ```
 
-[Open the local browser app](http://127.0.0.1:4173/). See the [browser engine reference](docs/browser-engine.md) for native usage, compatibility, tests and benchmarks.
+[Local browser app](http://127.0.0.1:4173/) · [Native Rust API and benchmarks](docs/browser-engine.md)
 
-## Python reference implementation
+## Python reference app
 
-<p align="center">
-  <a href="https://www.python.org/downloads/"><img alt="Python 3.12 or later" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&amp;logoColor=white"></a>
-  <a href="https://pytorch.org/"><img alt="PyTorch CPU inference" src="https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&amp;logoColor=white"></a>
-  <a href="https://streamlit.io/"><img alt="Streamlit interface" src="https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&amp;logoColor=white"></a>
-  <a href="https://github.com/safetensors/safetensors"><img alt="Safetensors weight export" src="https://img.shields.io/badge/Export-Safetensors-3E6687"></a>
-</p>
+The original Streamlit app uses PyTorch to run seed models on your CPU. It shows the output bytes beside a weight heatmap. After setup, it runs offline.
 
-<p align="center">
-  <img src="docs/app.png" width="520" alt="Library of Minds running locally, with generated bytes and a weight heatmap">
-</p>
-
-### Installation
-
-Use Python 3.12+ in one terminal. Allow about 10 minutes for setup. Tested on Apple Silicon with Python 3.14.5.
-
-[Skip to one-command setup](#one-command-setup)
-
-#### 1. Get the project
-
-Already have the project? Open its folder and start at step 2.
+Use Python 3.12 or later. Allow about ten minutes for setup. We tested on Apple Silicon with Python 3.14.5.
 
 ```bash
 git clone https://github.com/Gerafftes/Library-of-Minds.git
 cd Library-of-Minds
 ```
 
-#### 2. Activate a virtual environment
-
-**macOS and Linux**
+Create and activate a virtual environment on macOS or Linux.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-**Windows PowerShell**
+In Windows PowerShell, use these commands.
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-#### 3. Install dependencies
+Then install the dependencies and start the app.
 
 ```bash
-pip install -r requirements.txt
-```
-
-#### 4. Start Streamlit
-
-```bash
+python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-#### 5. Open the app
+[Local Python app](http://127.0.0.1:8501) · [Model details and checkpoint format](docs/reference.md)
 
-Click **Run Mind** for your first output. After setup, the app runs offline. [Open the local app](http://127.0.0.1:8501)
-
-#### One-command setup
-
-On macOS or Linux, paste this line into a terminal from the folder where you want the new checkout.
-
-```bash
-git clone https://github.com/Gerafftes/Library-of-Minds.git && cd Library-of-Minds && python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m streamlit run app.py
-```
-
-### Use the Python app
-
-- Enter a decimal or `0x` address, or click **Random Mind**. **Previous Mind** and **Next Mind** run the neighboring model.
-- Enter a prompt. Read the text preview and raw bytes. Turn on **Valid UTF-8** for complete UTF-8 characters.
-- Inspect weights in the heatmap or download them with **Export Weights**.
-
-See the [model and export reference](docs/reference.md) for the architecture, reproducibility details, and a loading example.
-
-### Python tests
+Run the Python tests from the repository root.
 
 ```bash
 python -m unittest discover -s tests -v
