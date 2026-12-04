@@ -232,6 +232,7 @@ function paintResults() {
     shownRows = results.map(({ key }) => key)
   }
   list.hidden = results.length === 0
+  element('replay-help').hidden = list.hidden
   more.hidden = (selected?.results.length ?? 0) <= visibleResults
 }
 
@@ -400,17 +401,29 @@ function paintTargetSize() {
   else target.removeAttribute('aria-invalid')
 }
 
+function configureModeHelp() {
+  const exact = mode.value === 'exact'
+  element('mode-help').textContent = exact
+    ? 'Check whether the greedy output matches the target within the same byte budget.'
+    : 'Rank by mean log probability per target byte. Greedy output is generated separately.'
+  const retention = exact ? 'Keeps the first exact hits. All hits count.' : 'Keeps the highest-scoring models.'
+  element('max-results-help').textContent = space.value === 'q8'
+    ? `${retention} Up to ${maxBabelResults} in Q8.`
+    : retention
+}
+
 function configureSpace() {
   const q8 = space.value === 'q8'
   const sequential = strategy.value === 'sequential'
   element('address-group').hidden = address.disabled = q8 && sequential
   element('babel-start').hidden = !q8 || !sequential
   element('address-label').textContent = sequential ? 'Start address' : 'Search seed'
+  element('address-help').textContent = sequential
+    ? 'First model to check. Decimal or 0x hex.'
+    : 'Same seed, same search order. Decimal or 0x hex.'
   maxResults.max = String(q8 ? maxBabelResults : 1000)
   if (maxResults.valueAsNumber > Number(maxResults.max)) maxResults.value = maxResults.max
-  const hint = element('max-results-help')
-  hint.hidden = !q8
-  hint.textContent = `Up to ${maxBabelResults} Q8 results (8 MiB raw addresses).`
+  configureModeHelp()
 }
 
 form.addEventListener('submit', async (event) => {
@@ -501,11 +514,7 @@ babelFile.addEventListener('change', async () => {
     if (choice === fileChoice) errorNotice(error instanceof Error ? error.message : String(error))
   }
 })
-mode.addEventListener('change', () => {
-  element('mode-help').textContent = mode.value === 'exact'
-    ? 'Check whether the greedy output matches the target within the same byte budget.'
-    : 'Rank by mean log probability per target byte. Greedy output is generated separately.'
-})
+mode.addEventListener('change', configureModeHelp)
 address.addEventListener('input', () => address.removeAttribute('aria-invalid'))
 pauseButton.addEventListener('click', () => control('pause'))
 resumeButton.addEventListener('click', () => control('resume'))

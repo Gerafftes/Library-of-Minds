@@ -12,7 +12,7 @@
     <main class="shell">
       <header class="intro">
         <h1>Library of Minds</h1>
-        <p>Untrained CPU transformers indexed by 64-bit addresses.</p>
+        <p>Run and search untrained transformers in your browser.</p>
       </header>
 
       <nav class="view-nav" aria-label="Library">
@@ -157,7 +157,10 @@
 
       <div id="babel-view" hidden>
         <section class="babel-navigation" aria-labelledby="babel-heading">
-          <h2 id="babel-heading">Complete Babel</h2>
+          <div>
+            <h2 id="babel-heading">Complete Babel</h2>
+            <p class="hint">A full address stores all 108,288 quantized weights, one byte each.</p>
+          </div>
           <div class="run-actions">
             <button type="button" class="primary" id="babel-random">Random Babel Mind</button>
             <button type="button" id="babel-previous" disabled>Previous Mind</button>
@@ -169,16 +172,18 @@
             <form id="babel-seed-form">
               <label for="babel-seed">64-bit seed</label>
               <div class="address-entry">
-                <input id="babel-seed" value="0" maxlength="64" spellcheck="false" autocomplete="off" required>
+                <input id="babel-seed" value="0" maxlength="64" spellcheck="false" autocomplete="off" required aria-describedby="babel-seed-help">
                 <button type="submit" id="babel-seeded">Seeded Babel Mind</button>
               </div>
+              <p id="babel-seed-help" class="hint">The same seed recreates the same Q8 mind.</p>
             </form>
             <form id="babel-convert-form">
               <label for="babel-v1-address">V1 model address</label>
               <div class="address-entry">
-                <input id="babel-v1-address" value="0" maxlength="64" spellcheck="false" autocomplete="off" required>
+                <input id="babel-v1-address" value="0" maxlength="64" spellcheck="false" autocomplete="off" required aria-describedby="babel-convert-help">
                 <button type="submit" id="babel-convert">Convert v1 Mind</button>
               </div>
+              <p id="babel-convert-help" class="hint">Rounds v1 weights to Q8. The output can change.</p>
             </form>
           </div>
           <form id="babel-visit-form">
@@ -205,7 +210,10 @@
           <div class="babel-fingerprints">
             <dl class="fingerprint">
               <dt class="hint">Model ID (SHA-256)</dt>
-              <dd><code id="babel-model-id">–</code></dd>
+              <dd>
+                <code id="babel-model-id">–</code>
+                <p class="hint">A fingerprint of the address. Share the .babel file to recreate the mind.</p>
+              </dd>
             </dl>
             <dl class="fingerprint">
               <dt class="hint">Raw address prefix (hex)</dt>
@@ -350,10 +358,11 @@
                 <div class="search-options">
                   <div>
                     <label for="search-space">Model space</label>
-                    <select id="search-space">
+                    <select id="search-space" aria-describedby="search-space-help">
                       <option value="v1">Seed Library – v1</option>
                       <option value="q8">Complete Babel – Q8</option>
                     </select>
+                    <p class="hint" id="search-space-help">v1 uses 64-bit seeds. Q8 uses full weight addresses.</p>
                   </div>
                   <div>
                     <label for="search-strategy">Strategy</label>
@@ -372,20 +381,22 @@
                   <div id="search-address-group">
                     <label for="search-address" id="search-address-label">Search seed</label>
                     <input id="search-address" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="64" value="0" required aria-describedby="search-address-help">
-                    <p class="hint" id="search-address-help">64-bit decimal or 0x hex</p>
+                    <p class="hint" id="search-address-help">Same seed, same search order. Decimal or 0x hex.</p>
                   </div>
                   <div>
                     <label for="search-budget">Candidate budget</label>
-                    <input id="search-budget" type="number" min="1" max="4294967295" value="100" step="1" required>
+                    <input id="search-budget" type="number" min="1" max="4294967295" value="100" step="1" required aria-describedby="search-budget-help">
+                    <p class="hint" id="search-budget-help">Maximum number of models to check.</p>
                   </div>
                   <div>
                     <label for="search-time-limit">Time limit (seconds)</label>
-                    <input id="search-time-limit" type="number" min="0.001" step="0.001" placeholder="Optional">
+                    <input id="search-time-limit" type="number" min="0.001" step="0.001" placeholder="Optional" aria-describedby="search-time-limit-help">
+                    <p class="hint" id="search-time-limit-help">Counts only active search time.</p>
                   </div>
                   <div>
                     <label for="search-max-results">Max retained results</label>
                     <input id="search-max-results" type="number" min="1" max="1000" value="20" step="1" required aria-describedby="search-max-results-help">
-                    <p class="hint" id="search-max-results-help" hidden></p>
+                    <p class="hint" id="search-max-results-help">Keeps the first exact hits. All hits count.</p>
                   </div>
                 </div>
                 <div id="search-babel-start" hidden>
@@ -442,6 +453,7 @@
           <p class="notice" id="search-storage" role="status"></p>
           <p class="notice error" id="search-import-error" role="alert" hidden></p>
           <p class="hint" id="search-result-summary">Run a search or import its results.</p>
+          <p class="hint" id="search-replay-help" hidden>To repeat a result, reuse its prompt and target byte count, up to 128 bytes. Turn off Valid UTF-8.</p>
           <ol id="search-results-list" class="search-results-list" hidden></ol>
           <button type="button" id="search-more" hidden>Show more results</button>
         </section>
