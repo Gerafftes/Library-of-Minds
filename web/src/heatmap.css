@@ -45,7 +45,7 @@
   position: relative;
   min-width: 0;
   overflow: clip;
-  background: #141f2b;
+  background: #242529;
 }
 
 .heatmap canvas {
@@ -60,7 +60,7 @@
   width: 11px;
   height: 11px;
   border: 1px solid #fff9e6;
-  outline: 1px solid #141f2b;
+  outline: 1px solid #242529;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -116,7 +116,7 @@
 }
 
 .matrix-color-gradient {
-  background: linear-gradient(to bottom, #efb16b, #141f2b 50%, #55abd8);
+  background: linear-gradient(to bottom, #80d7aa, #242529 50%, #bd77b6);
 }
 
 @media (max-width: 700px) {

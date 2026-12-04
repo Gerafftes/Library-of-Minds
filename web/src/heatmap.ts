@@ -1,9 +1,9 @@
 import './heatmap.css'
 import type { MatrixInfo } from './protocol'
 
-const negative = [85, 171, 216]
-const neutral = [20, 31, 43]
-const positive = [239, 177, 107]
+const negative = [189, 119, 182]
+const neutral = [36, 37, 41]
+const positive = [128, 215, 170]
 
 function tickStep(target: number) {
   const magnitude = 10 ** Math.floor(Math.log10(target))
