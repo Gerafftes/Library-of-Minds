@@ -2,12 +2,10 @@
 
 import json
 from pathlib import Path
-import sys
 
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from generator import generate_text, hash_weights
 from model import CONTEXT_LENGTH, MAX_ADDRESS, create_model
 
@@ -59,7 +57,7 @@ def main():
                "probability", 6, 2),
         record("unmatched-random", "Babel", "é!", "random", MAX_ADDRESS, "exact", 6, 1),
     ]
-    path = Path(__file__).with_name("fixtures") / "search-reference.json"
+    path = Path(__file__).parent.parent / "fixtures" / "search-reference.json"
     payload = dict(numpy=np.__version__, torch=torch.__version__, cases=cases)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

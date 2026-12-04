@@ -113,7 +113,7 @@ def main():
                  mutation_reference(parent, 71, "sparsity", 5, 3)]
     result = dict(generators=generators, parent_pattern=PARENT_PATTERN, parent_id=identity(parent.tobytes()),
                   mutations=mutations)
-    path = Path(__file__).with_name("fixtures") / "weight-reference.json"
+    path = Path(__file__).parent.parent / "fixtures" / "weight-reference.json"
     path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
 

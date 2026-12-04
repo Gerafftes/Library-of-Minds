@@ -2,12 +2,10 @@
 
 import json
 from pathlib import Path
-import sys
 
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from generator import generate_text, hash_weights
 from model import create_model
 
@@ -39,7 +37,7 @@ def main():
         cases.append(dict(address=str(address), hash=hash_weights(model),
                           generations=generations, forward=forward))
     payload = dict(numpy=np.__version__, torch=torch.__version__, cases=cases)
-    path = Path(__file__).with_name("fixtures") / "python-reference.json"
+    path = Path(__file__).parent.parent / "fixtures" / "python-reference.json"
     path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 

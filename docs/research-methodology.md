@@ -77,4 +77,4 @@ The checks compare model IDs, lineage, output bytes, profiles and method ranking
 
 The change review and repository audit both caught the 16-round design flaw. Reviewers checked candidate order, winner addresses and raw test bytes against the original measurements. WASM reproduced all 3,840 confirmatory answers and their target likelihoods.
 
-Reviewers checked manual mutations, exhausted sparsity scopes, archive budgets and cohort reconstruction. Browser tests followed a two-step mutation through import and a new search. Repeat assessments kept their exploratory label. Stopping a comparison preserved completed assessments. Navigation fit a 320-pixel screen. The Python v1 exporter checks each address against its weights.
+Reviewers checked manual mutations, exhausted sparsity scopes, archive budgets and cohort reconstruction. Browser tests followed a two-step mutation through import and a new search. Repeat assessments kept their exploratory label. Stopping a comparison preserved completed assessments. Navigation fit a 320-pixel screen.

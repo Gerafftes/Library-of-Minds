@@ -81,5 +81,5 @@ if __name__ == "__main__":
     constant = bytearray(ADDRESS_BYTES)
     constant[-256 + ord("4")] = 127
     fixture = dict(torch=torch.__version__, bias_four=measure(constant), seeded=measure(seeded_address(691, 2)))
-    output = Path(__file__).with_name("fixtures") / "benchmark-reference.json"
+    output = Path(__file__).parent.parent / "fixtures" / "benchmark-reference.json"
     output.write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")

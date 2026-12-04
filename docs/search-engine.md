@@ -44,7 +44,7 @@ sh engine/build-wasm.sh
 cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example search_parity | node tests/wasm-search-parity.mjs
 ```
 
-With pinned Python dependencies, `python tests/generate_search_reference.py` rebuilds the fixture. The independent Python/PyTorch transformer uses FP64 `torch.log_softmax` for each teacher-forced step. Hashes, order and greedy bytes must match Python exactly. Log probabilities allow `3 × 10⁻⁵` absolute error per target byte. Native Rust and WASM match bit for bit across five fixture runs, excluding timings. Browser tests cover controls, time limits, saved and imported JSON, and opening and running hits in Explorer.
+Run `python tests/reference/generate_search_reference.py` to rebuild the fixture. The independent Python/PyTorch transformer uses FP64 `torch.log_softmax` for each teacher-forced step. Hashes, order and greedy bytes must match Python exactly. Log probabilities allow `3 × 10⁻⁵` absolute error per target byte. Native Rust and WASM match bit for bit across five fixture runs, excluding timings. Browser tests cover controls, time limits, saved and imported JSON, and opening and running hits in Explorer. [Python setup](reference.md#regenerate-test-fixtures)
 
 ## Reproducing the benchmarks
 

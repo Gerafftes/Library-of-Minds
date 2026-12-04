@@ -3,7 +3,6 @@
 <p align="center">
   <a href="https://gerafftes.github.io/Library-of-Minds/"><img src="https://img.shields.io/badge/demo-GitHub%20Pages-32694e" alt="Demo on GitHub Pages"></a>
   <a href="docs/browser-engine.md"><img src="https://img.shields.io/badge/engine-Rust%20%2F%20WebAssembly-86551d" alt="Rust and WebAssembly engine"></a>
-  <a href="docs/reference.md"><img src="https://img.shields.io/badge/reference-Python%203.12%2B-37688c" alt="Python 3.12+ reference app"></a>
 </p>
 
 <p align="center">Pick an address. Your browser uses it to build an untrained transformer. Run it twice with the same address, prompt and settings, and you get the same bytes. The Rust engine runs on your device through WebAssembly.</p>
@@ -44,44 +43,4 @@ sh engine/build-wasm.sh
 cd web && npm ci && npm run build && npm run preview
 ```
 
-[Local browser app](http://127.0.0.1:4173/) · [Native Rust API and benchmarks](docs/browser-engine.md)
-
-## Python reference app
-
-The original Streamlit app uses PyTorch to run seed models on your CPU. It shows the output bytes beside a weight heatmap. After setup, it runs offline.
-
-Use Python 3.12 or later. Allow about ten minutes for setup. We tested on Apple Silicon with Python 3.14.5.
-
-```bash
-git clone https://github.com/Gerafftes/Library-of-Minds.git
-cd Library-of-Minds
-```
-
-Create and activate a virtual environment on macOS or Linux.
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-In Windows PowerShell, use these commands.
-
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-Then install the dependencies and start the app.
-
-```bash
-python -m pip install -r requirements.txt
-streamlit run app.py
-```
-
-[Local Python app](http://127.0.0.1:8501) · [Model details and checkpoint format](docs/reference.md)
-
-Run the Python tests from the repository root.
-
-```bash
-python -m unittest discover -s tests -v
-```
+[Local browser app](http://127.0.0.1:4173/) · [Native Rust API and benchmarks](docs/browser-engine.md) · [Test commands](docs/browser-engine.md#tests)

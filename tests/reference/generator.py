@@ -1,12 +1,10 @@
-"""Greedy byte generation, weight fingerprints, and checkpoint export."""
+"""Reference greedy byte generation and weight fingerprints."""
 
 import hashlib
-import secrets
 
 import torch
-from safetensors.torch import save
 
-from model import CONTEXT_LENGTH, Mind, create_model, parse_address
+from model import CONTEXT_LENGTH, Mind
 
 
 # These lead bytes need a tighter range to exclude overlong sequences, surrogates,
@@ -17,10 +15,6 @@ _FIRST_CONTINUATION = {
     0xF0: (0x90, 0xC0),
     0xF4: (0x80, 0x90),
 }
-
-
-def generate_random_address() -> int:
-    return secrets.randbits(64)
 
 
 def _next_utf8_byte(logits: torch.Tensor, pending: bytes, tokens_left: int) -> tuple[int, bytes]:
@@ -79,13 +73,3 @@ def hash_weights(model: Mind) -> str:
         digest.update(f"{name} {values.dtype.str} {values.shape}\n".encode("ascii"))
         digest.update(values.tobytes(order="C"))
     return digest.hexdigest()
-
-
-def export_model(model: Mind, address: int | str) -> bytes:
-    """Serialize weights, address, and hash in Safetensors format."""
-    canonical_address = parse_address(address)
-    fingerprint = hash_weights(model)
-    if hash_weights(create_model(canonical_address)) != fingerprint:
-        raise ValueError("These weights do not belong to the supplied v1 address.")
-    metadata = {"address": str(canonical_address), "sha256": fingerprint}
-    return save(model.state_dict(), metadata=metadata)

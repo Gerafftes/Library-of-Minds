@@ -76,10 +76,12 @@ Q8 snapshots send each retained address to the page once. Regular progress messa
 
 ## Verification
 
+To regenerate the fixture or run the Q8 audit, activate the reference environment. [Python setup](reference.md#regenerate-test-fixtures)
+
 ```bash
 cargo test --locked --release --manifest-path engine/Cargo.toml
-.venv/bin/python tests/generate_babel_reference.py --audit
-.venv/bin/python tests/generate_babel_reference.py
+python tests/reference/generate_babel_reference.py --audit
+python tests/reference/generate_babel_reference.py
 sh engine/build-wasm.sh
 cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example babel_parity | node tests/wasm-babel-parity.mjs
 ```

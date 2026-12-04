@@ -23,7 +23,7 @@ The 108,288-parameter model has two pre-norm causal blocks, four heads, 64-wide 
 
 - Candle supports Rust inference and WebAssembly. This fixed graph uses a small scalar kernel with explicit reduction order and causal caching. It uses `libm` for floating-point functions and requests neither SIMD, WebGPU nor fused multiply-add. Other kernels can reuse the row-major embedding and linear weights. [Candle](https://github.com/huggingface/candle)
 - The `wasm-bindgen` web target transfers byte chunks, requested matrices and exports. Other weights stay in the worker. [wasm-bindgen deployment guide](https://wasm-bindgen.github.io/wasm-bindgen/reference/deployment.html)
-- Safetensors checkpoints use a portable tensor layout. SHA-256 covers sorted tensor names, NumPy shape and dtype strings, and little-endian FP32 bytes. Import checks the address, version, declared hash, tensor names, shapes, dtype and every canonical weight. Unversioned Python PoC exports must match those weights. [Safetensors format](https://github.com/huggingface/safetensors)
+- Safetensors checkpoints use a portable tensor layout. SHA-256 covers sorted tensor names, NumPy shape and dtype strings, and little-endian FP32 bytes. Import checks the address, version, declared hash, tensor names, shapes, dtype and every canonical weight. Legacy exports without version metadata must also match those weights. [Safetensors format](https://github.com/huggingface/safetensors)
 
 ## Address and numerical compatibility
 
@@ -42,7 +42,7 @@ cargo test --locked --release --manifest-path engine/Cargo.toml
 cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example native_parity | node tests/wasm-parity.mjs
 ```
 
-With pinned Python dependencies, `python tests/generate_python_reference.py` rebuilds the fixture. Native tests cover address bounds, Python hashes and logits, causal context, UTF-8 byte choice, matrix shapes and checkpoint integrity. In `web/`, install browsers with `npx playwright install chromium firefox webkit`. Run `npm run test:browser` after `npm run build`.
+Native tests cover address bounds, Python hashes and logits, causal context, UTF-8 byte choice, matrix shapes and checkpoint integrity. In `web/`, install browsers with `npx playwright install chromium firefox webkit`. Run `npm run test:browser` after `npm run build`. [Regenerate the Python fixture](reference.md#regenerate-test-fixtures)
 
 ## Performance
 

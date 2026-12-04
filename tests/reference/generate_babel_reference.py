@@ -6,12 +6,10 @@ import hashlib
 import json
 from pathlib import Path
 import struct
-import sys
 
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from generator import generate_text, hash_weights
 from model import create_model
 from generate_search_reference import log_probability
@@ -150,7 +148,7 @@ def main():
     for seed in (226, MASK):
         raw, conversion = quantize(seed)
         models.append(sample("converted", raw, seed=str(seed), conversion=conversion))
-    path = Path(__file__).with_name("fixtures") / "babel-reference.json"
+    path = Path(__file__).parent.parent / "fixtures" / "babel-reference.json"
     path.write_text(json.dumps(dict(models=models, searches=search_cases()), ensure_ascii=False,
                                separators=(",", ":")) + "\n", encoding="utf-8")
 

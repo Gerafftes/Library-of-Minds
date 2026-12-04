@@ -44,8 +44,10 @@ For regular edits, draw a magnitude in `1..=strength`, then a sign. Add in a wid
 
 ## Verification
 
+To regenerate the fixture, activate the reference environment. [Python setup](reference.md#regenerate-test-fixtures)
+
 ```bash
-.venv/bin/python tests/generate_weight_reference.py
+python tests/reference/generate_weight_reference.py
 cargo test --locked --release --manifest-path engine/Cargo.toml --test research_weights
 sh engine/build-wasm.sh
 node tests/wasm-research-weights-parity.mjs

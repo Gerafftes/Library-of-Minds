@@ -45,8 +45,10 @@ Validation or held-out evidence requires at least 16 complete, distinct generato
 
 ## Reproduce the checks
 
+To regenerate the fixture, activate the reference environment. [Python setup](reference.md#regenerate-test-fixtures)
+
 ```sh
-.venv/bin/python tests/generate_benchmark_reference.py
+python tests/reference/generate_benchmark_reference.py
 cargo test --locked --release --manifest-path engine/Cargo.toml --lib benchmark::
 cargo test --locked --release --manifest-path engine/Cargo.toml --test benchmark_reference
 ```

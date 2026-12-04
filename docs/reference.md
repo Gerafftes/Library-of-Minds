@@ -2,13 +2,13 @@
 
 ## Architecture
 
-The CPU model has 108,288 trainable parameters. Its two causal Transformer blocks each use four attention heads. Embedding width is 64, feedforward width is 128 and dropout is zero. The vocabulary has 256 byte tokens. The context holds 128 bytes. Token embeddings, position embeddings and the output head use separate weights.
+The model has 108,288 trainable parameters. Its two causal Transformer blocks each use four attention heads. Embedding width is 64, feedforward width is 128 and dropout is zero. The vocabulary has 256 byte tokens. The context holds 128 bytes. Token embeddings, position embeddings and the output head use separate weights.
 
 ## Reproducibility
 
 Addresses range from `0` to `18446744073709551615`. NumPy's PCG64 uses all 64 bits. Embeddings follow a normal distribution with mean 0 and standard deviation 0.02. Projections use Xavier uniform. Biases start at 0 and LayerNorm scales at 1.
 
-The hash covers parameter names, shapes, types and values. The same address reproduces the weights in the same environment. [Pinned dependencies](../requirements.txt)
+The hash covers parameter names, shapes, types and values. The same address reproduces the weights in the same environment.
 
 ## Decoding
 
@@ -18,19 +18,19 @@ The same model, prompt, settings and environment reproduce the same bytes. Rando
 
 ## Load an export
 
-**Export Weights** saves the address, hash and tensors with Rust's Safetensors library. Check a downloaded file from the project directory. [Safetensors](https://github.com/safetensors/safetensors)
+**Export Weights** saves the address, version, hash and tensors. To verify a downloaded file, open **Import** in Explorer and select the file. The engine rebuilds the model from its address and checks the hash and every tensor against the rebuilt weights. Native Rust callers can use `mind_engine::import_model`. [Safetensors](https://github.com/safetensors/safetensors)
 
-```python
-from safetensors import safe_open
+## Regenerate test fixtures
 
-from generator import hash_weights
-from model import create_model
+The independent NumPy and PyTorch reference produces the JSON fixtures used by Rust and browser tests. Tests read the checked-in fixtures. Python dependencies are only needed to regenerate them.
 
-with safe_open("mind-0000000000000000.safetensors", framework="pt", device="cpu") as file:
-    metadata = file.metadata()
-    model = create_model(metadata["address"])
-    assert hash_weights(model) == metadata["sha256"], "Address and weight hash disagree"
-    model.load_state_dict({name: file.get_tensor(name) for name in file.keys()})
+From the repository root, create and activate a virtual environment with Python 3.12 or later. These commands use macOS or Linux syntax.
 
-assert hash_weights(model) == metadata["sha256"]
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r tests/reference/requirements.txt
+python tests/reference/generate_python_reference.py
 ```
+
+Each generator writes its JSON file to `tests/fixtures/`. [Pinned dependencies](../tests/reference/requirements.txt)
