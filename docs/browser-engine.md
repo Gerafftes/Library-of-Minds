@@ -54,8 +54,9 @@ Measured on an Apple M4 Mac with 16 GB of RAM and macOS 27.2.1. The test visits 
 | --- | ---: | ---: |
 | Chromium 159.0.8154.6, desktop | 52 ms | 190.0 B/s |
 | WebKit 27.2, iPhone 13 profile on the same Mac | 104 ms | 198.1 B/s |
+| Mobile Safari 27.0, iPhone 18 Pro simulator on the same Mac | 569 ms | 138.7 B/s |
 
-Physical mobile device throughput has yet to be measured.
+The Mobile Safari run served the production bundle locally with a timing script. It also checked the model hash, raw and constrained Python reference bytes, and viewport fit in the iOS simulator. Physical mobile device throughput has yet to be measured.
 
 ## Deployment
 
