@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 
-const notices = readFileSync(new URL('../engine/src/rng/NOTICES.md', import.meta.url), 'utf8')
+const notices = [
+  '../engine/src/rng/NOTICES.md',
+  './src/fonts/source-sans.OFL.txt',
+  './src/fonts/source-code-pro.OFL.txt',
+].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8').trim()).join('\n\n')
 const noticesFile = 'third-party-notices.txt'
 
 export default defineConfig({

@@ -1,6 +1,6 @@
 import './styles.css'
 import { addressRoute, adjacentAddress, parseAddress, parseRoute, randomAddress } from './address'
-import { drawHeatmap } from './heatmap'
+import { clearHeatmap, drawHeatmap } from './heatmap'
 import type { MatrixInfo, Reply, Request, Statistics } from './protocol'
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
@@ -10,6 +10,7 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
 const address = element<HTMLInputElement>('address')
 const prompt = element<HTMLTextAreaElement>('prompt')
 const byteLimit = element<HTMLInputElement>('byte-limit')
+const byteLimitValue = element('byte-limit-value')
 const utf8 = element<HTMLInputElement>('valid-utf8')
 const runButton = element<HTMLButtonElement>('run')
 const stopButton = element<HTMLButtonElement>('stop')
@@ -170,11 +171,9 @@ function requestMatrix() {
   if (!loaded || pending) return
   matrix = undefined
   marker.hidden = true
-  canvas.width = canvas.width
+  clearHeatmap(canvas)
   element('matrix-size').textContent = 'Loading matrix…'
   element('matrix-value').textContent = '–'
-  element('legend-negative').textContent = '–'
-  element('legend-positive').textContent = '–'
   matrixRequest = ++sequence
   send({ type: 'weights', id: matrixRequest, modelId: loaded.id, name: matrixSelect.value })
   syncControls()
@@ -198,10 +197,8 @@ function drawMatrix(name: string, values: Float32Array) {
   const info = loaded?.stats.matrices.find((entry) => entry.name === name)
   if (!info) return
   matrix = { info, values }
-  const limit = drawHeatmap(canvas, info, values)
+  drawHeatmap(canvas, info, values)
   element('matrix-size').textContent = `${info.rows} rows × ${info.columns} columns`
-  element('legend-negative').textContent = `−${limit.toPrecision(3)}`
-  element('legend-positive').textContent = `+${limit.toPrecision(3)}`
   rowInput.max = String(info.rows - 1)
   columnInput.max = String(info.columns - 1)
   chooseCell(0, 0)
@@ -388,6 +385,16 @@ element<HTMLFormElement>('run-form').addEventListener('submit', (event) => {
   })
   syncControls()
 })
+
+function showByteLimit() {
+  const min = Number(byteLimit.min)
+  const max = Number(byteLimit.max)
+  const fraction = (byteLimit.valueAsNumber - min) / (max - min)
+  byteLimitValue.textContent = byteLimit.value
+  byteLimit.parentElement?.style.setProperty('--range-progress', `${fraction * 100}%`)
+}
+
+byteLimit.addEventListener('input', showByteLimit)
 stopButton.addEventListener('click', stop)
 
 matrixSelect.addEventListener('change', requestMatrix)
@@ -459,5 +466,6 @@ const savedLimit = Number(setting('byte-limit'))
 if (Number.isInteger(savedLimit) && savedLimit >= 1 && savedLimit <= 128) {
   byteLimit.value = String(savedLimit)
 }
+showByteLimit()
 utf8.checked = setting('utf8') === 'true'
 applyRoute()
