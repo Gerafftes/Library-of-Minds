@@ -66,21 +66,9 @@ pub(crate) const SPECS: [TensorSpec; READOUT_START + 4] = {
 pub struct Weights(pub(crate) [Vec<f32>; SPECS.len()]);
 
 pub fn generate_weights(address: u64) -> Weights {
-    let mut rng = NumpyRng::new(address);
-    Weights(std::array::from_fn(|index| {
-        let spec = SPECS[index];
-        match *spec.shape {
-            [rows, columns] if index < EMBEDDING_TENSORS => {
-                (0..rows * columns).map(|_| rng.normal(0.02)).collect()
-            }
-            [rows, columns] => {
-                let bound = (6.0 / (rows + columns) as f64).sqrt();
-                (0..rows * columns).map(|_| rng.uniform(bound)).collect()
-            }
-            [size] => vec![f32::from(spec.name.ends_with(".weight")); size],
-            _ => unreachable!("parameter shapes are defined by SPECS"),
-        }
-    }))
+    let mut weights = Weights(std::array::from_fn(|_| Vec::new()));
+    weights.regenerate(address);
+    weights
 }
 
 pub(crate) fn le_bytes(values: &[f32]) -> Vec<u8> {
@@ -91,6 +79,24 @@ pub(crate) fn le_bytes(values: &[f32]) -> Vec<u8> {
 }
 
 impl Weights {
+    pub(crate) fn regenerate(&mut self, address: u64) {
+        let mut rng = NumpyRng::new(address);
+        for (index, (values, spec)) in self.0.iter_mut().zip(SPECS).enumerate() {
+            values.clear();
+            match *spec.shape {
+                [rows, columns] if index < EMBEDDING_TENSORS => {
+                    values.extend((0..rows * columns).map(|_| rng.normal(0.02)));
+                }
+                [rows, columns] => {
+                    let bound = (6.0 / (rows + columns) as f64).sqrt();
+                    values.extend((0..rows * columns).map(|_| rng.uniform(bound)));
+                }
+                [size] => values.resize(size, f32::from(spec.name.ends_with(".weight"))),
+                _ => unreachable!("parameter shapes are defined by SPECS"),
+            }
+        }
+    }
+
     pub fn hash_weights(&self) -> String {
         let mut sorted = std::array::from_fn::<_, { SPECS.len() }, _>(|index| index);
         sorted.sort_unstable_by_key(|&index| SPECS[index].name);

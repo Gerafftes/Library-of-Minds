@@ -88,28 +88,24 @@ impl Cache {
     }
 }
 
-pub(crate) struct Generation {
+pub(crate) struct DecodeContext {
     cache: Cache,
     context: [u8; CONTEXT_LENGTH],
     length: usize,
     prepared: usize,
-    left: usize,
-    constraint: Option<Utf8Constraint>,
 }
 
-impl Generation {
+impl DecodeContext {
     pub(crate) fn new() -> Self {
         Self {
             cache: Cache::new(),
             context: [0; CONTEXT_LENGTH],
             length: 0,
             prepared: 0,
-            left: 0,
-            constraint: None,
         }
     }
 
-    pub(crate) fn start(&mut self, prompt: &str, max_bytes: usize, valid_utf8: bool) {
+    pub(crate) fn start(&mut self, prompt: &str) {
         let bytes = prompt.as_bytes();
         let tail = &bytes[bytes.len().saturating_sub(CONTEXT_LENGTH)..];
         self.context[..tail.len()].copy_from_slice(tail);
@@ -117,25 +113,18 @@ impl Generation {
             self.context[0] = 0;
         }
         self.length = tail.len().max(1);
-        self.left = max_bytes;
         self.prepared = 0;
-        self.constraint = valid_utf8.then(Utf8Constraint::default);
     }
 
-    pub(crate) fn step(&mut self, mind: &Mind) -> Option<u8> {
-        if self.left == 0 {
-            return None;
-        }
+    pub(crate) fn logits(&mut self, mind: &Mind) -> [f32; VOCAB_SIZE] {
         let mut hidden = [0.0; D];
         for position in self.prepared..self.length {
             hidden = self.cache.advance(mind, self.context[position], position);
         }
-        let logits = readout(mind, &hidden);
-        let token = match &mut self.constraint {
-            Some(utf8) => utf8.select(&logits, self.left),
-            None => greedy(&logits, 0..=u8::MAX),
-        };
-        self.left -= 1;
+        readout(mind, &hidden)
+    }
+
+    pub(crate) fn push(&mut self, token: u8) {
         if self.length < CONTEXT_LENGTH {
             self.prepared = self.length;
             self.context[self.length] = token;
@@ -146,6 +135,41 @@ impl Generation {
             // Every retained token moves to a different learned absolute position.
             self.prepared = 0;
         }
+    }
+}
+
+pub(crate) struct Generation {
+    context: DecodeContext,
+    left: usize,
+    constraint: Option<Utf8Constraint>,
+}
+
+impl Generation {
+    pub(crate) fn new() -> Self {
+        Self {
+            context: DecodeContext::new(),
+            left: 0,
+            constraint: None,
+        }
+    }
+
+    pub(crate) fn start(&mut self, prompt: &str, max_bytes: usize, valid_utf8: bool) {
+        self.context.start(prompt);
+        self.left = max_bytes;
+        self.constraint = valid_utf8.then(Utf8Constraint::default);
+    }
+
+    pub(crate) fn step(&mut self, mind: &Mind) -> Option<u8> {
+        if self.left == 0 {
+            return None;
+        }
+        let logits = self.context.logits(mind);
+        let token = match &mut self.constraint {
+            Some(utf8) => utf8.select(&logits, self.left),
+            None => greedy(&logits, 0..=u8::MAX),
+        };
+        self.left -= 1;
+        self.context.push(token);
         Some(token)
     }
 }

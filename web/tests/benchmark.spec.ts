@@ -17,7 +17,7 @@ test('cold model load and full-context throughput @benchmark', async ({ page, br
   const run = page.getByRole('button', { name: 'Run Mind' })
   await expect(run).toBeEnabled()
   const coldPageAndModelMs = await page.evaluate(() => performance.getEntriesByName('benchmark-model-ready')[0].startTime)
-  await page.getByLabel('Prompt').fill('x'.repeat(128))
+  await page.getByLabel('Prompt', { exact: true }).fill('x'.repeat(128))
   await page.getByRole('slider', { name: 'Tokens to generate' }).press('End')
 
   const samples = []

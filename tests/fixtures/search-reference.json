@@ -1,0 +1,447 @@
+{
+  "numpy": "2.5.5",
+  "torch": "2.15.0",
+  "cases": [
+    {
+      "name": "exact-four",
+      "config": {
+        "prompt": "What is 2+2?",
+        "target": "4",
+        "strategy": "sequential",
+        "address": "223",
+        "mode": "exact",
+        "budget": 8,
+        "max_results": 2
+      },
+      "candidates": [
+        {
+          "address": "223",
+          "weight_hash": "25b97a9f32186f72257588a96b72c035ca66901501f0621bdef0b8ecd1fa3fc9",
+          "position": 1,
+          "generated_bytes": [
+            178
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "224",
+          "weight_hash": "489b4f5e761706a336d91730a6529672ae70a3ac8c42d463a27c301e77d82659",
+          "position": 2,
+          "generated_bytes": [
+            24
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "225",
+          "weight_hash": "4f510694a24a5e707c3e5720272bc20d8e2c58f0ebf56a5a622c000e33afc48e",
+          "position": 3,
+          "generated_bytes": [
+            64
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "226",
+          "weight_hash": "ccc5526944666ae626adbea334ba2be6fc5d3a897326945c1ef92af9fbc67c9d",
+          "position": 4,
+          "generated_bytes": [
+            52
+          ],
+          "exact_match": true,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "227",
+          "weight_hash": "dbf514f0eb1582dd39dd17d5a6d5309cd44cca49b20fad003f56eb2b53091355",
+          "position": 5,
+          "generated_bytes": [
+            173
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "228",
+          "weight_hash": "789bc1f23d01dd3e7eec7814ba856dfb4cd50cc399fbde52b5d7beeae3092621",
+          "position": 6,
+          "generated_bytes": [
+            245
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "229",
+          "weight_hash": "c3780b48d4f48a5a1f7060e8a4b521e69886e519a434c1b3105f12abf97c6e1e",
+          "position": 7,
+          "generated_bytes": [
+            244
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "230",
+          "weight_hash": "32558559c9bf5402a212a6f9de9f73e9857a17451eb4d8910d0ecb2bf1fd8043",
+          "position": 8,
+          "generated_bytes": [
+            20
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        }
+      ]
+    },
+    {
+      "name": "scored-four",
+      "config": {
+        "prompt": "What is 2+2?",
+        "target": "4",
+        "strategy": "sequential",
+        "address": "223",
+        "mode": "probability",
+        "budget": 8,
+        "max_results": 3
+      },
+      "candidates": [
+        {
+          "address": "223",
+          "weight_hash": "25b97a9f32186f72257588a96b72c035ca66901501f0621bdef0b8ecd1fa3fc9",
+          "position": 1,
+          "generated_bytes": [
+            178
+          ],
+          "exact_match": false,
+          "total_log_probability": -4.291348655320186,
+          "mean_log_probability": -4.291348655320186
+        },
+        {
+          "address": "224",
+          "weight_hash": "489b4f5e761706a336d91730a6529672ae70a3ac8c42d463a27c301e77d82659",
+          "position": 2,
+          "generated_bytes": [
+            24
+          ],
+          "exact_match": false,
+          "total_log_probability": -5.668933564541446,
+          "mean_log_probability": -5.668933564541446
+        },
+        {
+          "address": "225",
+          "weight_hash": "4f510694a24a5e707c3e5720272bc20d8e2c58f0ebf56a5a622c000e33afc48e",
+          "position": 3,
+          "generated_bytes": [
+            64
+          ],
+          "exact_match": false,
+          "total_log_probability": -5.833394647639273,
+          "mean_log_probability": -5.833394647639273
+        },
+        {
+          "address": "226",
+          "weight_hash": "ccc5526944666ae626adbea334ba2be6fc5d3a897326945c1ef92af9fbc67c9d",
+          "position": 4,
+          "generated_bytes": [
+            52
+          ],
+          "exact_match": true,
+          "total_log_probability": -4.38753358983637,
+          "mean_log_probability": -4.38753358983637
+        },
+        {
+          "address": "227",
+          "weight_hash": "dbf514f0eb1582dd39dd17d5a6d5309cd44cca49b20fad003f56eb2b53091355",
+          "position": 5,
+          "generated_bytes": [
+            173
+          ],
+          "exact_match": false,
+          "total_log_probability": -6.780764544972312,
+          "mean_log_probability": -6.780764544972312
+        },
+        {
+          "address": "228",
+          "weight_hash": "789bc1f23d01dd3e7eec7814ba856dfb4cd50cc399fbde52b5d7beeae3092621",
+          "position": 6,
+          "generated_bytes": [
+            245
+          ],
+          "exact_match": false,
+          "total_log_probability": -5.936194683499496,
+          "mean_log_probability": -5.936194683499496
+        },
+        {
+          "address": "229",
+          "weight_hash": "c3780b48d4f48a5a1f7060e8a4b521e69886e519a434c1b3105f12abf97c6e1e",
+          "position": 7,
+          "generated_bytes": [
+            244
+          ],
+          "exact_match": false,
+          "total_log_probability": -6.6468749509534355,
+          "mean_log_probability": -6.6468749509534355
+        },
+        {
+          "address": "230",
+          "weight_hash": "32558559c9bf5402a212a6f9de9f73e9857a17451eb4d8910d0ecb2bf1fd8043",
+          "position": 8,
+          "generated_bytes": [
+            20
+          ],
+          "exact_match": false,
+          "total_log_probability": -6.189923540572518,
+          "mean_log_probability": -6.189923540572518
+        }
+      ]
+    },
+    {
+      "name": "random-empty-prompt",
+      "config": {
+        "prompt": "",
+        "target": "é!",
+        "strategy": "random",
+        "address": "18364758544493064720",
+        "mode": "probability",
+        "budget": 6,
+        "max_results": 3
+      },
+      "candidates": [
+        {
+          "address": "8856491076634013318",
+          "weight_hash": "8de30d8d641624c1d88bf6b4135b36cfdc546a86587d1f5c839e755dacbcb006",
+          "position": 1,
+          "generated_bytes": [
+            224,
+            167,
+            167
+          ],
+          "exact_match": false,
+          "total_log_probability": -17.570877381987728,
+          "mean_log_probability": -5.856959127329243
+        },
+        {
+          "address": "663764699977492105",
+          "weight_hash": "b7ec43cb56ee6733099dc0310ed8c35bb1f3b2e6e92578ca1c325d6752819c00",
+          "position": 2,
+          "generated_bytes": [
+            172,
+            125,
+            125
+          ],
+          "exact_match": false,
+          "total_log_probability": -16.627780618534885,
+          "mean_log_probability": -5.542593539511628
+        },
+        {
+          "address": "12360991284174073467",
+          "weight_hash": "111daadbcd6385ee2e3c21a596b74ce71da1ac7056e7b3dcd30a79c28141c888",
+          "position": 3,
+          "generated_bytes": [
+            211,
+            229,
+            134
+          ],
+          "exact_match": false,
+          "total_log_probability": -15.375123969638263,
+          "mean_log_probability": -5.125041323212755
+        },
+        {
+          "address": "11805871017006715743",
+          "weight_hash": "d4e891071b58b5ac245d16703adfa7fb271ee7226f72e8b1e2308bbf4d866159",
+          "position": 4,
+          "generated_bytes": [
+            219,
+            150,
+            26
+          ],
+          "exact_match": false,
+          "total_log_probability": -18.686056227901815,
+          "mean_log_probability": -6.228685409300605
+        },
+        {
+          "address": "3535341525790667514",
+          "weight_hash": "2d7c99294c20ce4989a66a2fd31731a6c3efc6192f5dd2488e29e768379a0f7b",
+          "position": 5,
+          "generated_bytes": [
+            122,
+            36,
+            99
+          ],
+          "exact_match": false,
+          "total_log_probability": -16.467405490974578,
+          "mean_log_probability": -5.489135163658193
+        },
+        {
+          "address": "658918708277892089",
+          "weight_hash": "a1acd2701317a21e2bbcf49a02c9a0ae8195c56d7ed9d18107d36ea5a2b7a7ca",
+          "position": 6,
+          "generated_bytes": [
+            14,
+            10,
+            10
+          ],
+          "exact_match": false,
+          "total_log_probability": -16.29712568433515,
+          "mean_log_probability": -5.432375228111717
+        }
+      ]
+    },
+    {
+      "name": "rolling-window-at-u64-max",
+      "config": {
+        "prompt": "äxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "target": "é!",
+        "strategy": "sequential",
+        "address": "18446744073709551613",
+        "mode": "probability",
+        "budget": 6,
+        "max_results": 2
+      },
+      "candidates": [
+        {
+          "address": "18446744073709551613",
+          "weight_hash": "9b3f16499d191aee6f84061679d3b89ace536da3c107dc00ab4627046315a2f8",
+          "position": 1,
+          "generated_bytes": [
+            168,
+            41,
+            168
+          ],
+          "exact_match": false,
+          "total_log_probability": -16.806637868200163,
+          "mean_log_probability": -5.602212622733387
+        },
+        {
+          "address": "18446744073709551614",
+          "weight_hash": "7954f8eafb5526c15c1717ff9e7d13ab9d7e4d7a5e966f8cf1097847722cc960",
+          "position": 2,
+          "generated_bytes": [
+            121,
+            121,
+            121
+          ],
+          "exact_match": false,
+          "total_log_probability": -18.535609720728097,
+          "mean_log_probability": -6.178536573576032
+        },
+        {
+          "address": "18446744073709551615",
+          "weight_hash": "0d982586f4ef821bb96d16f08983a256a9802416bdf7129322053cdabbca3aa5",
+          "position": 3,
+          "generated_bytes": [
+            255,
+            255,
+            255
+          ],
+          "exact_match": false,
+          "total_log_probability": -15.1877401455839,
+          "mean_log_probability": -5.062580048527967
+        }
+      ]
+    },
+    {
+      "name": "unmatched-random",
+      "config": {
+        "prompt": "Babel",
+        "target": "é!",
+        "strategy": "random",
+        "address": "18446744073709551615",
+        "mode": "exact",
+        "budget": 6,
+        "max_results": 1
+      },
+      "candidates": [
+        {
+          "address": "16490336266968443936",
+          "weight_hash": "15f6dd089a9b350c11ed2535dbf3c305121197ffe53f4d128a931493b53fbd2e",
+          "position": 1,
+          "generated_bytes": [
+            126,
+            188,
+            74
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "16834447057089888969",
+          "weight_hash": "477ae7153e3b18356538571cb1d851f13f59e7129ceccb2b7837765ffa330216",
+          "position": 2,
+          "generated_bytes": [
+            37,
+            163,
+            63
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "4048727598324417001",
+          "weight_hash": "af52cc4450f92475dc62573368332392175a37de9595bdc10662e49907aea6e0",
+          "position": 3,
+          "generated_bytes": [
+            162,
+            118,
+            118
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "7862637804313477842",
+          "weight_hash": "cd7cb0f77079a9b2de9a0c458f94800c088cca66ad6cec4ebbb6ad292925a98e",
+          "position": 4,
+          "generated_bytes": [
+            209,
+            183,
+            129
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "13015481187462834606",
+          "weight_hash": "62fc9c4226445edc520f19b5f1ac411158ef30ee84b3274a4d3e05a3ef8430ca",
+          "position": 5,
+          "generated_bytes": [
+            185,
+            203,
+            203
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        },
+        {
+          "address": "15212506146343009075",
+          "weight_hash": "f7249ab3ccde870cb98f0a2cbf7c5187e698deff2ae2c1f3cefaef00e75568ab",
+          "position": 6,
+          "generated_bytes": [
+            173,
+            45,
+            16
+          ],
+          "exact_match": false,
+          "total_log_probability": null,
+          "mean_log_probability": null
+        }
+      ]
+    }
+  ]
+}

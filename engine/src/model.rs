@@ -53,6 +53,12 @@ pub fn create_model(address: u64) -> Mind {
 }
 
 impl Mind {
+    pub(crate) fn regenerate(&mut self, address: u64) {
+        self.weights.regenerate(address);
+        self.address = address;
+        self.hash = OnceLock::new();
+    }
+
     pub fn address(&self) -> u64 {
         self.address
     }

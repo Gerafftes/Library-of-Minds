@@ -15,6 +15,12 @@
         <p>Untrained CPU transformers indexed by 64-bit addresses.</p>
       </header>
 
+      <nav class="view-nav" aria-label="Library">
+        <a id="explorer-link" href="#" aria-current="page">Explorer</a>
+        <a id="search-link" href="#/search">Search</a>
+      </nav>
+
+      <div id="explorer-view">
       <section class="address-panel" aria-label="Mind navigation">
         <form id="visit-form">
           <label for="address">Model address</label>
@@ -146,6 +152,105 @@
           <div><dt>Weights</dt><dd>FP32</dd></div>
         </dl>
       </details>
+      </div>
+
+      <div id="search-view" hidden>
+        <div class="search-workspace">
+          <section aria-labelledby="search-heading">
+            <h2 id="search-heading">Search</h2>
+            <form id="search-form">
+              <fieldset id="search-settings" class="search-settings">
+                <legend class="visually-hidden">Search settings</legend>
+                <div>
+                  <label for="search-prompt">Search prompt</label>
+                  <textarea id="search-prompt" rows="3" spellcheck="false">In the library</textarea>
+                </div>
+                <div>
+                  <label for="search-target">Target answer</label>
+                  <textarea id="search-target" rows="2" spellcheck="false" required aria-describedby="search-target-count"></textarea>
+                  <p id="search-target-count" class="hint">0 / 1,024 UTF-8 bytes</p>
+                </div>
+                <div class="search-options">
+                  <div>
+                    <label for="search-strategy">Strategy</label>
+                    <select id="search-strategy">
+                      <option value="random">Random</option>
+                      <option value="sequential">Sequential</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="search-mode">Mode</label>
+                    <select id="search-mode" aria-describedby="search-mode-help">
+                      <option value="exact">Exact</option>
+                      <option value="probability">Probability</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="search-address" id="search-address-label">Search seed</label>
+                    <input id="search-address" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="64" value="0" required aria-describedby="search-address-help">
+                    <p class="hint" id="search-address-help">64-bit decimal or 0x hex</p>
+                  </div>
+                  <div>
+                    <label for="search-budget">Candidate budget</label>
+                    <input id="search-budget" type="number" min="1" max="4294967295" value="100" step="1" required>
+                  </div>
+                  <div>
+                    <label for="search-time-limit">Time limit (seconds)</label>
+                    <input id="search-time-limit" type="number" min="0.001" step="0.001" placeholder="Optional">
+                  </div>
+                  <div>
+                    <label for="search-max-results">Max retained results</label>
+                    <input id="search-max-results" type="number" min="1" max="1000" value="20" step="1" required>
+                  </div>
+                </div>
+                <p id="search-mode-help" class="hint">Check whether the greedy output matches the target within the same byte budget.</p>
+              </fieldset>
+              <div class="run-actions">
+                <button type="submit" id="search-start" class="primary">Start Search</button>
+                <button type="button" id="search-pause" disabled>Pause Search</button>
+                <button type="button" id="search-resume" disabled>Resume Search</button>
+                <button type="button" id="search-stop" disabled>Stop Search</button>
+              </div>
+            </form>
+            <p class="notice error" id="search-error" role="alert" hidden></p>
+          </section>
+
+          <section aria-labelledby="search-progress-heading" class="search-progress">
+            <h2 id="search-progress-heading">Progress</h2>
+            <p id="search-status" data-status="idle" role="status">Ready</p>
+            <progress id="search-progress" aria-label="Candidates checked" value="0" max="1"></progress>
+            <dl class="search-metrics">
+              <div><dt>Checked</dt><dd id="search-checked">0</dd></div>
+              <div><dt>Left</dt><dd id="search-remaining">–</dd></div>
+              <div><dt>Throughput</dt><dd id="search-throughput">–</dd></div>
+              <div><dt>Active time</dt><dd id="search-active-time">–</dd></div>
+              <div><dt>Exact matches</dt><dd id="search-matches">0</dd></div>
+              <div><dt>Best score</dt><dd id="search-best-score">–</dd></div>
+              <div><dt>ETA</dt><dd id="search-eta">–</dd></div>
+            </dl>
+          </section>
+        </div>
+
+        <section class="search-results" aria-labelledby="search-results-heading">
+          <div class="search-results-header">
+            <h2 id="search-results-heading">Results</h2>
+            <div class="run-actions">
+              <button type="button" id="search-export" disabled>Export Results</button>
+              <button type="button" id="search-import">Import Results</button>
+              <input type="file" id="search-file" accept=".json,application/json" hidden>
+            </div>
+          </div>
+          <div class="search-history">
+            <label for="search-history">Saved runs</label>
+            <select id="search-history" disabled><option value="">No saved runs</option></select>
+          </div>
+          <p class="notice" id="search-storage" role="status"></p>
+          <p class="notice error" id="search-import-error" role="alert" hidden></p>
+          <p class="hint" id="search-result-summary">Run a search or import its results.</p>
+          <ol id="search-results-list" class="search-results-list" hidden></ol>
+          <button type="button" id="search-more" hidden>Show more results</button>
+        </section>
+      </div>
       <footer class="footer"><a href="./third-party-notices.txt">Third-party notices</a></footer>
     </main>
     <dialog id="share-dialog" aria-labelledby="share-heading">

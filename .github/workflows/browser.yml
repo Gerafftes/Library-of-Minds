@@ -42,8 +42,10 @@ jobs:
           printf '%s  %s\n' '3f3e7ae0c0a7448fcb00e9fc284477e0315ac0f1ff8328f32f6bf9ac7fe4b02c' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" "$package/wasm-bindgen"
           PATH="$RUNNER_TEMP/$package:$PATH" sh engine/build-wasm.sh
-      - name: Compare native and WebAssembly inference
-        run: cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example native_parity | node tests/wasm-parity.mjs
+      - name: Compare native and WebAssembly inference and search
+        run: |
+          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example native_parity | node tests/wasm-parity.mjs
+          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example search_parity | node tests/wasm-search-parity.mjs
       - name: Build and test the website
         working-directory: web
         run: |

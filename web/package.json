@@ -7,7 +7,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test:browser": "playwright test --grep-invert @benchmark",
-    "bench:browser": "playwright test --grep @benchmark --project=chromium --project=mobile --workers=1"
+    "bench:browser": "playwright test tests/benchmark.spec.ts --project=chromium --project=mobile --workers=1",
+    "bench:search": "playwright test tests/search-benchmark.spec.ts --project=chromium --project=mobile --workers=1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

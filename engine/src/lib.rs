@@ -5,6 +5,7 @@ mod export;
 mod inference;
 mod model;
 mod rng;
+pub mod search;
 mod tokenizer;
 mod weights;
 

@@ -2,6 +2,7 @@ import './styles.css'
 import { addressRoute, adjacentAddress, parseAddress, parseRoute, randomAddress } from './address'
 import { clearHeatmap, drawHeatmap } from './heatmap'
 import type { MatrixInfo, Reply, Request, Statistics } from './protocol'
+import { openSearchView } from './search'
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as T
@@ -24,6 +25,10 @@ const marker = element('matrix-marker')
 const rowInput = element<HTMLInputElement>('matrix-row')
 const columnInput = element<HTMLInputElement>('matrix-column')
 const errorNotice = element('error')
+const explorerLink = element<HTMLAnchorElement>('explorer-link')
+const searchLink = element<HTMLAnchorElement>('search-link')
+const skipLink = document.querySelector<HTMLAnchorElement>('.skip')!
+const searchRoute = '#/search'
 const worker = new Worker(new URL('./mind-worker.ts', import.meta.url), { type: 'module' })
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true })
 const maxImportSize = 2 * 1024 * 1024
@@ -111,6 +116,8 @@ function visit(requested: string, historyAction: 'replace' | 'push') {
 }
 
 function setRoute(value: string, action: 'replace' | 'push') {
+  explorerLink.href = addressRoute(value)
+  if (location.hash === searchRoute) return
   const url = new URL(location.href)
   url.hash = addressRoute(value)
   if (url.hash !== location.hash) {
@@ -121,6 +128,20 @@ function setRoute(value: string, action: 'replace' | 'push') {
 }
 
 function applyRoute() {
+  const search = location.hash === searchRoute
+  element('explorer-view').hidden = search
+  element('search-view').hidden = !search
+  const current = search ? searchLink : explorerLink
+  const other = search ? explorerLink : searchLink
+  current.setAttribute('aria-current', 'page')
+  other.removeAttribute('aria-current')
+  skipLink.href = search ? '#search-target' : '#address'
+  skipLink.textContent = search ? 'Skip to search target' : 'Skip to mind address'
+  if (search) {
+    openSearchView()
+    return
+  }
+
   if (!location.hash) {
     let saved = '0'
     try {
@@ -359,9 +380,10 @@ window.addEventListener('hashchange', () => {
   lastHash = location.hash
   applyRoute()
 })
-document.querySelector('.skip')?.addEventListener('click', (event) => {
+skipLink.addEventListener('click', (event) => {
   event.preventDefault()
-  address.focus()
+  const destination = location.hash === searchRoute ? element('search-target') : address
+  destination.focus()
 })
 
 element<HTMLFormElement>('run-form').addEventListener('submit', (event) => {
