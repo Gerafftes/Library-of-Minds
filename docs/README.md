@@ -18,4 +18,4 @@ Start with the [project README](../README.md) to try a model or run the browser 
 
 - [Guided intelligence discovery](guided-discovery.md) presents the Phase 6 methods, experimental results and reproduction commands.
 - [Reference models](reference-models.md) covers training, FP32/Q8 conversion and independent benchmarks.
-- [Frozen-core reproduction](frozen-core-reproduction.md) reports paired FP32 and Q8 results for two byte tasks across six seeds.
+- [Frozen-core reproduction](frozen-core-reproduction.md) compares FP32 and Q8 on retrieval and character selection across six seeds.
