@@ -273,6 +273,18 @@ pub struct ConversionStatistics {
 }
 
 #[derive(Debug, Serialize)]
+pub struct TensorConversionStatistics {
+    pub name: &'static str,
+    pub offset: usize,
+    pub elements: usize,
+    pub scale: f32,
+    pub mae: f64,
+    pub rmse: f64,
+    pub max_abs_error: f64,
+    pub saturated: usize,
+}
+
+#[derive(Debug, Serialize)]
 pub struct BabelComparison {
     pub original_bytes: Vec<u8>,
     pub converted_bytes: Vec<u8>,
@@ -307,6 +319,41 @@ pub fn encode_weights(weights: &Weights) -> BabelAddress {
 /// Decode all signed codes into the engine's floating-point weights.
 pub fn decode_address(address: &BabelAddress) -> Weights {
     address.decode()
+}
+
+pub(crate) fn tensor_conversion_statistics(
+    weights: &Weights,
+    address: &BabelAddress,
+) -> Vec<TensorConversionStatistics> {
+    let mut offset = 0;
+    SPECS
+        .into_iter()
+        .zip(&weights.0)
+        .enumerate()
+        .map(|(index, (spec, values))| {
+            let elements = values.len();
+            let scale = scale(index, spec);
+            let mut errors = ErrorSums::default();
+            let mut saturated = 0;
+            let codes = &address.as_bytes()[offset..offset + elements];
+            for (&value, &code) in values.iter().zip(codes) {
+                saturated += usize::from(quantize_value(value, scale).1);
+                errors.add(value, f32::from(code as i8) * scale);
+            }
+            let stats = TensorConversionStatistics {
+                name: spec.name,
+                offset,
+                elements,
+                scale,
+                mae: errors.absolute / elements as f64,
+                rmse: (errors.squared / elements as f64).sqrt(),
+                max_abs_error: errors.maximum,
+                saturated,
+            };
+            offset += elements;
+            stats
+        })
+        .collect()
 }
 
 pub(crate) fn quantize_value(value: f32, scale: f32) -> (i8, bool) {
@@ -482,7 +529,7 @@ impl BabelMind {
 
 #[cfg(test)]
 mod tests {
-    use super::{BabelAddress, quantize};
+    use super::{BabelAddress, quantize, tensor_conversion_statistics};
 
     #[test]
     fn quantization_rounds_ties_to_even_before_clamping() {
@@ -500,5 +547,17 @@ mod tests {
             &[0, 2, 2, 0, 254, 254, 127, 128, 127, 128]
         );
         assert_eq!(saturated, 2);
+        let tensors = tensor_conversion_statistics(&weights, &address);
+        assert_eq!(
+            tensors.iter().map(|t| t.saturated).sum::<usize>(),
+            saturated
+        );
+        assert_eq!(tensors[0].saturated, 2);
+        assert_eq!(tensors[0].max_abs_error, 1.5 / 1024.0);
+        assert!(tensors[1..].iter().all(|t| t.max_abs_error == 0.0));
+        assert_eq!(
+            tensors.last().unwrap().offset + tensors.last().unwrap().elements,
+            address.as_bytes().len()
+        );
     }
 }

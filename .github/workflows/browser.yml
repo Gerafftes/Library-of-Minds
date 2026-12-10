@@ -34,6 +34,7 @@ jobs:
           cargo fmt --manifest-path engine/Cargo.toml --check
           cargo clippy --locked --manifest-path engine/Cargo.toml --all-targets -- -D warnings
           cargo test --locked --release --manifest-path engine/Cargo.toml
+          cargo test --locked --release --manifest-path engine/Cargo.toml --example frozen_core_study
       - name: Build WebAssembly
         run: |
           version=0.2.106

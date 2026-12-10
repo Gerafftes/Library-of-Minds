@@ -46,9 +46,7 @@ impl Cache {
 
     fn advance(&mut self, weights: &Weights, token: u8, position: usize) -> [f32; D] {
         let tensors = &weights.0;
-        let start = usize::from(token) * D;
-        let mut hidden =
-            std::array::from_fn(|i| tensors[0][start + i] + tensors[1][position * D + i]);
+        let mut hidden = embed(weights, token, position);
 
         for (index, cache) in self.layers.iter_mut().enumerate() {
             let start = EMBEDDING_TENSORS + index * BLOCK_TENSORS;
@@ -88,6 +86,27 @@ impl Cache {
         }
         hidden
     }
+}
+
+fn embed(weights: &Weights, token: u8, position: usize) -> [f32; D] {
+    let tensors = &weights.0;
+    let start = usize::from(token) * D;
+    std::array::from_fn(|i| tensors[0][start + i] + tensors[1][position * D + i])
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn no_core_logits(
+    weights: &Weights,
+    tokens: &[u8],
+) -> Result<[f32; VOCAB_SIZE], ContextError> {
+    if tokens.is_empty() || tokens.len() > CONTEXT_LENGTH {
+        return Err(ContextError);
+    }
+    let position = tokens.len() - 1;
+    Ok(readout(
+        weights,
+        &embed(weights, tokens[position], position),
+    ))
 }
 
 pub(crate) struct DecodeContext {
