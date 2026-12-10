@@ -66,6 +66,7 @@ struct LineageWalk {
     next_sibling: Vec<usize>,
     action: Action,
     current: Option<BabelAddress>,
+    anchor: Option<crate::evolution::Anchor>,
 }
 
 impl LineageWalk {
@@ -93,10 +94,19 @@ impl LineageWalk {
                 Action::Enter(root)
             },
             current: None,
+            anchor: None,
         })
     }
 
     fn advance(&mut self, archive: &Archive) -> Result<Option<(usize, &BabelAddress)>, String> {
+        if self.anchor.is_none() {
+            self.anchor = archive
+                .config
+                .frozen_core
+                .as_ref()
+                .map(crate::evolution::Anchor::new)
+                .transpose()?;
+        }
         let end = archive.records.len();
         match self.action {
             Action::Enter(index) => {
@@ -109,11 +119,12 @@ impl LineageWalk {
                         ..
                     } => {
                         let parent = self.current.as_ref().ok_or("Missing lineage parent.")?;
+                        let mutation = archive.config.recorded_mutation()?;
                         let (child, actual) = mutate(
                             parent,
                             adaptive
                                 .as_ref()
-                                .map_or(&archive.config.mutation, |edit| &edit.mutation),
+                                .map_or(mutation.as_ref(), |edit| &edit.mutation),
                             u64::from(*seed),
                         )?;
                         if actual != *changes || child.model_id() != record.id {
@@ -121,7 +132,7 @@ impl LineageWalk {
                         }
                         child
                     }
-                    _ => archive.restore(index)?,
+                    _ => archive.restore_with_anchor(index, self.anchor.as_ref())?,
                 };
                 let child = self.first_child[index];
                 self.action = if child == end {

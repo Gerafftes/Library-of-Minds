@@ -1,7 +1,10 @@
 //! Candidate-at-a-time local searches. Selection can only access the discovery suite.
 mod archive;
+mod frozen;
 mod lineage;
 pub use archive::{Archive, Assessment, Origin, Record, Score};
+pub(crate) use frozen::Anchor;
+pub use frozen::{FrozenCoreConfig, FrozenCoreRun, FrozenCoreWork};
 pub use lineage::{ModelLineage, StartingLineage};
 
 use crate::babel::{ADDRESS_BYTES, BabelAddress, BabelMind};
@@ -9,10 +12,12 @@ use crate::benchmark::{Family, Profile, Split, Task, evaluate, inference_budget,
 use crate::guided::{
     GuidedConfig,
     adaptive_mutation::{Adaptive, OperatorCounts},
+    parameter_mask::Mask,
     score,
 };
 use crate::research_weights::{Distribution, MutationConfig, MutationMethod, generate, try_mutate};
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -77,6 +82,8 @@ pub struct Config {
     pub mutation: MutationConfig,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub guided: Option<GuidedConfig>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frozen_core: Option<FrozenCoreConfig>,
 }
 
 impl Default for Config {
@@ -99,6 +106,7 @@ impl Default for Config {
             time_ms: 60_000,
             mutation: MutationConfig::default(),
             guided: None,
+            frozen_core: None,
         }
     }
 }
@@ -119,7 +127,9 @@ impl Config {
         {
             return Err("Invalid population, selection or resource budget.".into());
         }
-        if let Some(guided) = &self.guided {
+        if let Some(frozen) = &self.frozen_core {
+            frozen.validate(self)?;
+        } else if let Some(guided) = &self.guided {
             guided.validate()?;
             if guided.reference.is_some() != (self.method == Method::ReferenceGuided) {
                 return Err(
@@ -140,8 +150,19 @@ impl Config {
         self.mutation.validate()
     }
 
+    pub(crate) fn recorded_mutation(&self) -> Result<Cow<'_, MutationConfig>, String> {
+        match &self.frozen_core {
+            Some(frozen) => Ok(Cow::Owned(
+                Mask::new(frozen.scope).mutation(&self.mutation, frozen.mutation_size)?,
+            )),
+            None => Ok(Cow::Borrowed(&self.mutation)),
+        }
+    }
+
     fn discovery_tasks(&self) -> Result<Vec<Task>, String> {
-        if let Some(guided) = &self.guided {
+        if let Some(frozen) = &self.frozen_core {
+            Ok(frozen.discovery(self)?.tasks)
+        } else if let Some(guided) = &self.guided {
             let mut suite = Vec::new();
             for &family in &guided.families {
                 suite.extend(
@@ -167,6 +188,9 @@ impl Config {
     }
 
     fn validate_starts(&self, starts: &[BabelAddress]) -> Result<(), String> {
+        if self.frozen_core.is_some() && !starts.is_empty() {
+            return Err("Phase 7.2 starts from its untrained initialization seed.".into());
+        }
         if let Some(guided) = &self.guided {
             match &guided.reference {
                 Some(origin) if starts.len() == 1 && starts[0].model_id() == origin.model_id => (),
@@ -212,6 +236,8 @@ pub struct Work {
     pub peak_accounted_bytes: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub guided: Option<GuidedWork>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frozen_core: Option<FrozenCoreWork>,
 }
 
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]
@@ -280,6 +306,7 @@ pub struct Session {
     reason: Option<String>,
     adaptive: Adaptive,
     guided_cost: (u64, u64),
+    frozen: Option<frozen::Search>,
 }
 
 impl Session {
@@ -297,9 +324,21 @@ impl Session {
         if unique.len() != starts.len() {
             return Err("Starting models must be distinct.".into());
         }
-        let suite = config.discovery_tasks()?;
-        let guided = config.guided.is_some();
-        let guided_cost = suite.iter().fold((0, 0), |(prompt, processed), task| {
+        let frozen = config
+            .frozen_core
+            .as_ref()
+            .map(|f| frozen::Search::new(f, &config))
+            .transpose()?;
+        let suite = if frozen.is_some() {
+            vec![]
+        } else {
+            config.discovery_tasks()?
+        };
+        let tasks = frozen
+            .as_ref()
+            .map_or(suite.as_slice(), |f| f.bank.tasks.as_slice());
+        let advanced = config.guided.is_some() || frozen.is_some();
+        let guided_cost = tasks.iter().fold((0, 0), |(prompt, processed), task| {
             let streams = if task.output_budget() == 1 { 1 } else { 2 };
             let prefill = task.prompt.len() as u64;
             (
@@ -307,7 +346,7 @@ impl Session {
                 processed + (prefill + task.output_budget() as u64 - 1) * streams,
             )
         });
-        let cost = inference_budget(&suite);
+        let cost = inference_budget(tasks);
         if cost > config.max_calls {
             return Err("Budget cannot evaluate one complete discovery suite.".into());
         }
@@ -317,8 +356,10 @@ impl Session {
         } else {
             2
         };
-        let charged =
-            3 * MIB + (retained + 3 + 3 * starts.len()) * ADDRESS_BYTES + suite.len() * 2048;
+        let anchored = usize::from(frozen.is_some());
+        let charged = 3 * MIB
+            + (retained + 3 + 3 * starts.len() + 3 * anchored) * ADDRESS_BYTES
+            + tasks.len() * if anchored > 0 { 4608 } else { 2048 };
         if charged + 4096 > config.memory_mib * MIB {
             return Err("Memory budget cannot hold this population.".into());
         }
@@ -338,7 +379,8 @@ impl Session {
             history: vec![],
             work: Work {
                 peak_accounted_bytes: charged,
-                guided: guided.then(GuidedWork::default),
+                guided: advanced.then(GuidedWork::default),
+                frozen_core: frozen.as_ref().map(|_| FrozenCoreWork::default()),
                 ..Default::default()
             },
             generation: 0,
@@ -351,6 +393,7 @@ impl Session {
             reason: None,
             adaptive: Adaptive::default(),
             guided_cost,
+            frozen,
         })
     }
 
@@ -431,6 +474,11 @@ impl Session {
             .seed
             .wrapping_add(self.stream.wrapping_mul(0x9e37_79b9));
         self.stream = self.stream.wrapping_add(1);
+        if let Some(frozen) = &self.frozen
+            && self.records.is_empty()
+        {
+            return Ok(Some((frozen.anchor.root.clone(), Origin::Seeded)));
+        }
         if self.generation == 0 && self.slot < self.starts.len() {
             return Ok(Some((
                 self.starts[self.slot].clone(),
@@ -456,13 +504,15 @@ impl Session {
                 .method
                 .adaptive()
                 .then(|| self.adaptive.proposal(seed, &self.config.mutation));
+            let mutation = self
+                .frozen
+                .as_ref()
+                .map_or(&self.config.mutation, |f| &f.mutation);
             for offset in 0..parents.len() {
                 let parent = &parents[(first + offset) % parents.len()];
                 if let Some((child, changes)) = try_mutate(
                     &parent.address,
-                    adaptive
-                        .as_ref()
-                        .map_or(&self.config.mutation, |(_, cfg)| cfg),
+                    adaptive.as_ref().map_or(mutation, |(_, cfg)| cfg),
                     u64::from(seed),
                 )? {
                     return Ok(Some((
@@ -489,10 +539,11 @@ impl Session {
         } else {
             self.config.distribution
         };
-        Ok(Some((
-            generate(distribution, u64::from(seed)),
-            Origin::Sample { distribution, seed },
-        )))
+        let address = match &self.frozen {
+            Some(frozen) => frozen.anchor.sample(distribution, seed),
+            None => generate(distribution, u64::from(seed)),
+        };
+        Ok(Some((address, Origin::Sample { distribution, seed })))
     }
 
     /// Perform at most one new evaluation. Elites share both address storage and scores.
@@ -512,6 +563,14 @@ impl Session {
                 self.stop("mutation_exhausted");
                 return Ok(());
             };
+            if let Some(frozen) = &self.frozen {
+                let mask = &frozen.anchor.mask;
+                if !mask.same_frozen(&frozen.anchor.root, &address)
+                    || matches!(&origin, Origin::Mutation { changes, .. } if !mask.accepts(changes))
+                {
+                    return Err("Proposal changes a frozen Q8 parameter.".into());
+                }
+            }
             let id = address.model_id();
             if self.seen.contains(&id) {
                 self.work.cache_hits += 1;
@@ -529,7 +588,49 @@ impl Session {
                 None => self.workspace = Some(BabelMind::new(address.clone())),
             }
             let mind = self.workspace.as_ref().unwrap();
-            let profile = if self.config.guided.is_some() {
+            let mut metrics = None;
+            let mut processed_tokens = self.guided_cost.1;
+            let profile = if let Some(search) = &mut self.frozen {
+                let config = self.config.frozen_core.as_ref().unwrap();
+                let work = self.work.frozen_core.as_mut().unwrap();
+                let cache = if config.cache_enabled() {
+                    if search.cache.is_none() {
+                        search.cache = Some(search.bank.readout_inputs(mind));
+                        work.transformer_calls += self.cost;
+                    } else {
+                        processed_tokens = 0;
+                    }
+                    work.cached_readouts += self.cost;
+                    search.cache.as_deref()
+                } else {
+                    work.transformer_calls += self.cost;
+                    None
+                };
+                work.readouts += self.cost;
+                match &origin {
+                    Origin::Mutation { changes, .. } => {
+                        work.mutations += 1;
+                        work.mutated_codes += changes.len() as u64;
+                        work.mutation_delta_q8 += changes
+                            .iter()
+                            .map(|c| u64::from(c.before.abs_diff(c.after)))
+                            .sum::<u64>();
+                    }
+                    Origin::Sample { .. } => {
+                        let (count, delta) = search
+                            .anchor
+                            .mask
+                            .sample_distance(&search.anchor.root, &address);
+                        work.independent_samples += 1;
+                        work.sampled_codes_changed += count;
+                        work.sample_delta_q8 += delta;
+                    }
+                    _ => (),
+                }
+                let result = search.bank.evaluate(mind, cache);
+                metrics = Some(result.metrics);
+                result.profile
+            } else if self.config.guided.is_some() {
                 v2::evaluate_discovery(mind, &self.suite)
             } else {
                 evaluate(mind, &self.suite)
@@ -537,6 +638,14 @@ impl Session {
             let mut result = Score::from(&profile);
             if let Some(config) = &self.config.guided {
                 result.fitness = Some(score(&profile, config));
+            }
+            if let Some(config) = &self.config.frozen_core {
+                result.fitness = Some(
+                    config
+                        .fitness
+                        .score(result.mean_log_probability, metrics.as_ref().unwrap()),
+                );
+                result.frozen_core = metrics;
             }
             if let Origin::Mutation {
                 parent,
@@ -569,7 +678,7 @@ impl Session {
             self.work.target_bytes += profile.target_bytes;
             if let Some(work) = &mut self.work.guided {
                 work.prompt_bytes += self.guided_cost.0;
-                work.processed_tokens += self.guided_cost.1;
+                work.processed_tokens += processed_tokens;
             }
             let candidate = Candidate {
                 index,
@@ -674,11 +783,11 @@ fn sequence_digest(records: &[Record]) -> String {
 
 impl Session {
     pub fn checkpoint(&self, elapsed_ms: u32) -> Result<String, String> {
-        if self.config.guided.is_none() || self.stopped() {
+        let Some(format) = checkpoint_format(&self.config).filter(|_| !self.stopped()) else {
             return Err("Pause an active guided search before saving a checkpoint.".into());
-        }
+        };
         let checkpoint = Checkpoint {
-            format: CHECKPOINT_FORMAT.into(),
+            format: format.into(),
             config: self.config.clone(),
             starts: self.starts.iter().map(BabelAddress::to_hex).collect(),
             models: self.work.models,
@@ -705,7 +814,7 @@ impl Session {
             elapsed_ms,
             previous_replay_calls,
         } = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        if format != CHECKPOINT_FORMAT || config.guided.is_none() || elapsed_ms >= config.time_ms {
+        if checkpoint_format(&config) != Some(format.as_str()) || elapsed_ms >= config.time_ms {
             return Err("Unsupported, expired or finished guided checkpoint.".into());
         }
         let starts = starts
@@ -730,5 +839,13 @@ impl Session {
             previous_replay_calls.saturating_add(session.work.inference_calls);
         session.update_elapsed(elapsed_ms);
         Ok(session)
+    }
+}
+
+fn checkpoint_format(config: &Config) -> Option<&'static str> {
+    if config.frozen_core.is_some() {
+        Some(frozen::CHECKPOINT)
+    } else {
+        config.guided.as_ref().map(|_| CHECKPOINT_FORMAT)
     }
 }

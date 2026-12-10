@@ -228,7 +228,11 @@ fn is_complete_suite(examples: &[Example]) -> bool {
     expected.iter().eq(provided)
 }
 
-fn summarize(model_id: &str, mut examples: Vec<Example>, inference_calls: u32) -> Profile {
+pub(crate) fn summarize(
+    model_id: &str,
+    mut examples: Vec<Example>,
+    inference_calls: u32,
+) -> Profile {
     let n = examples.len();
     let mut rounds: BTreeMap<Round, Vec<usize>> = BTreeMap::new();
     let mut families = BTreeMap::<(Family, Split), (usize, BTreeMap<&str, usize>)>::new();
