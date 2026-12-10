@@ -1,4 +1,5 @@
 import './research.css'
+import { openBehavioralAtlas } from './behavioral-atlas'
 import { parseAddress } from '../address'
 import { babelDigest, downloadFile, hexBytes, parseBabelHex, readBabelAddressFile } from '../babel-address'
 import type { BabelBytes } from '../babel-address'
@@ -192,13 +193,13 @@ function controls() {
 }
 function showModule(name: string) {
   moduleName = name
-  for (const m of ['benchmark', 'weight', 'evolution', 'reference', 'sensitivity', 'guided', 'experiment', 'frozen-core']) el(m).hidden = m !== name
+  for (const section of main.querySelectorAll<HTMLElement>('.lab-module')) section.hidden = section.id !== 'lab-' + name
   main
     .querySelectorAll<HTMLButtonElement>('[data-module]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.module === name)))
   const frozen = name === 'frozen-core'
   const search = ['evolution', 'experiment', 'guided', 'frozen-core'].includes(name)
-  el('model-source').hidden = ['experiment', 'reference', 'frozen-core'].includes(name)
+  el('model-source').hidden = ['experiment', 'reference', 'frozen-core', 'atlas'].includes(name)
   el('mutation-settings').hidden = frozen || (!search && name !== 'weight')
   el('search-settings').hidden = !search
   input('calls').closest('label')!.hidden = frozen
@@ -211,7 +212,8 @@ function showModule(name: string) {
   if (location.hash === '#/research')
     document.querySelector<HTMLAnchorElement>('.skip')!.href =
       name === 'experiment' ? '#lab-seeds' : name === 'reference' ? '#lab-reference-file' :
-      frozen ? '#lab-frozen-scope' : '#lab-distribution'
+      frozen ? '#lab-frozen-scope' : name === 'atlas' ? '#atlas-benchmark' : '#lab-distribution'
+  if (name === 'atlas') openBehavioralAtlas()
   controls()
   if (frozen && !busy) void action(showFrozenMask)
 }
@@ -483,7 +485,9 @@ async function refreshSaved() {
   list.replaceChildren(new Option('Choose a run', ''))
   const paths = el<HTMLSelectElement>('saved-lineage')
   paths.replaceChildren(new Option('Choose a lineage', ''))
-  for (const e of entries) (e.kind === 'lineage' ? paths : list).add(new Option(e.title, e.id))
+  for (const e of entries) {
+    if (e.kind !== 'atlas') (e.kind === 'lineage' ? paths : list).add(new Option(e.title, e.id))
+  }
   list.value = saved?.id ?? ''
 }
 function display(text: string, imported: boolean, id = crypto.randomUUID() as string) {

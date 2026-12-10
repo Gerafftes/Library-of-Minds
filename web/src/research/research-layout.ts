@@ -1,4 +1,5 @@
 import { shortLink } from '../short-link'
+import { atlasLayout } from './atlas-layout'
 import { distributions, families, frozenScopes, guidedFamilies, tensorScopes } from './research-types'
 
 export const label = (value: string) => value.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())
@@ -13,9 +14,9 @@ const button = (id: string, title: string, primary = false) =>
 
 export const layout = `
 <header><h2>Research Lab</h2><p class="hint">Benchmark byte-level abilities, inspect Q8 weights and compare local searches. <a href="#/info/research">How the labs test a skill</a></p></header>
-<div class="lab-tabs" aria-label="Research modules">${['benchmark', 'weight', 'evolution', 'reference', 'sensitivity', 'guided', 'experiment', 'frozen-core']
+<div class="lab-tabs" aria-label="Research modules">${['benchmark', 'weight', 'evolution', 'reference', 'sensitivity', 'guided', 'experiment', 'frozen-core', 'atlas']
   .map(
-    (m, i) => `<button type="button" data-module="${m}" aria-pressed="${i === 0}">${m === 'frozen-core' ? 'Frozen Core Search' : m === 'guided' ? 'Guided Search' : label(m) + ' Lab'}</button>`
+    (m, i) => `<button type="button" data-module="${m}" aria-pressed="${i === 0}">${m === 'atlas' ? 'Behavioral Atlas' : m === 'frozen-core' ? 'Frozen Core Search' : m === 'guided' ? 'Guided Search' : label(m) + ' Lab'}</button>`
   )
   .join('')}</div>
 <p role="status" id="lab-status" class="notice"></p>
@@ -49,6 +50,7 @@ export const layout = `
     </div>
   </fieldset>
 </section>
+${atlasLayout}
 <section id="lab-benchmark" class="lab-module">
   <h3>Benchmark Lab</h3><div class="lab-controls">${select('split', 'Evaluation set', ['discovery', 'validation'])}${button('evaluate', 'Evaluate model', true)}</div>
   <div id="lab-profile"></div>
