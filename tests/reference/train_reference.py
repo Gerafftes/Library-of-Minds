@@ -44,9 +44,10 @@ def dataset(engine, family, partition, seed, rounds):
     return [(bytes(t["prompt"], "ascii"), bytes(t["target"], "ascii")) for t in table]
 
 
-def save_fp32(path, model, family, stage):
+def save_fp32(path, model, family, stage, **provenance):
     weight_hash = hash_weights(model)
-    header = {"__metadata__": dict(format=FORMAT, family=family, stage=stage, sha256=weight_hash)}
+    header = {"__metadata__": dict(provenance, format=FORMAT, family=family, stage=stage,
+                                   sha256=weight_hash)}
     payload = bytearray()
     for name, parameter in model.named_parameters():
         values = parameter.detach().numpy().astype("<f4", copy=False).tobytes()
