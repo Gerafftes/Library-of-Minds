@@ -1,0 +1,32 @@
+{
+  "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+  "node": "v22.23.4",
+  "native_study": "132 trials present. This invocation took 921.74 s.",
+  "study_git_commit": "2d62cc154d142cac9f91b57bc5680e710ff22ab6",
+  "assessment_git_commit": "41a0461bd543454133e184c2791bae2dea4c738e",
+  "memory_replay": {
+    "trial": "retrieval-full-226-relative",
+    "actual_logit_budget": 240000,
+    "peak_rss_bytes": 17448960,
+    "maximum_accounted_bytes": 44266240,
+    "identical_milestones": true,
+    "note": "One native replay worker. OS peak resident set collected with RUSAGE_CHILDREN."
+  },
+  "rust_wasm_search_cases": 12,
+  "phase71": {
+    "q8Rows": 215040,
+    "fp32Rows": 720,
+    "maxFp32Error": 0
+  },
+  "browser_run": "https://github.com/Gerafftes/Library-of-Minds/actions/runs/48636022714",
+  "browser_tests": 112,
+  "profiler_observation": {
+    "fast_anything_own_named_function_percent": 0.0,
+    "rust_anything_wrapper_self_ms": 8,
+    "rust_anything_total_ms": 5880
+  },
+  "phase71_reference_artifact_sha256": {
+    "phase7-1-character-selection.zip": "e9d516f151d1d665ec476619774788bbfac441b549bd7cc4bf58e13f6f315532",
+    "phase7-1-retrieval.zip": "6267742c8e5011925db492b4e9811231ee1a0918b578fef3e0ed313fdfa1edc6"
+  }
+}
