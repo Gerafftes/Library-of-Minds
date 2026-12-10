@@ -1,5 +1,5 @@
 import { label } from './research-layout'
-import type { Archive, Generation, Profile, WeightStats, WeightSummary } from './research-types'
+import type { Archive, FrozenAssessment, FrozenMetrics, Generation, Profile, WeightStats, WeightSummary } from './research-types'
 
 export const pct = (n: number) => (100 * n).toFixed(1) + '%'
 const fmt = (n: number) => n.toFixed(3)
@@ -193,6 +193,41 @@ export function trajectory(history: Generation[], guided = false) {
     { name: 'Best so far', points: history.map((g) => [g.generation, g.best]) },
     { name: 'Population mean', points: history.map((g) => [g.generation, g.mean]) },
   ])
+}
+
+export const optionalPct = (score: number | null) => score === null ? '—' : pct(score)
+
+export function frozenDiagnostics(metrics: FrozenMetrics) {
+  return table(
+    ['Answer mass', 'Conditional accuracy', 'Conditional target probability', 'Pair exact', 'Correct reactions',
+      'Output entropy (nats)', 'Dominant output'],
+    [[pct(metrics.answer_mass), pct(metrics.conditional_accuracy), pct(metrics.conditional_target_probability),
+      optionalPct(metrics.pair_exact), pct(metrics.correct_sensitivity), fmt(metrics.output_entropy), pct(metrics.dominant_output_rate)]]
+  )
+}
+
+export function showFrozenAssessment(target: HTMLElement, assessment: FrozenAssessment, imported: boolean) {
+  target.append(node('h4', imported ? 'Imported assessment' : assessment.exploratory ? 'Exploratory retest' : 'Frozen Core held-out results'))
+  const banks = [assessment.validation, ...assessment.held_out]
+  const name = (row: typeof banks[number]) => label(row.suite.split) + ' · ' + label(row.suite.condition)
+  target.append(table(
+    ['Test bank', 'Raw exact', 'Pair exact', 'Answer mass', 'Conditional accuracy', 'Conditional target probability',
+      'Primary 95% interval', 'Constant', 'Random', 'Fixed position', 'First value'],
+    banks.map((r) => {
+      const score = (control: typeof r.controls.constant | null) => control ? pct(control.pair_exact ?? control.exact) : '—'
+      return [name(r), pct(r.profile.exact_rate), optionalPct(r.metrics.pair_exact), pct(r.metrics.answer_mass),
+        pct(r.metrics.conditional_accuracy), pct(r.metrics.conditional_target_probability),
+        r.primary_interval.map(pct).join(' to '), score(r.controls.constant), score(r.controls.random),
+        score(r.controls.position), score(r.controls.first_value)]
+    })
+  ))
+  const probes = node('details')
+  probes.append(node('summary', 'Input sensitivity'), table(
+    ['Test bank', 'Changed input', 'Paired prompts', 'Changed output', 'Correct reaction', 'Mean total variation'],
+    banks.flatMap((r) => [...r.sensitivity, ...(r.matched_base ? [r.matched_base] : [])].map((p) =>
+      [name(r), label(p.kind), p.pairs, p.changed_output, pct(p.correct / p.pairs), fmt(p.mean_total_variation)]))
+  ))
+  target.append(probes)
 }
 
 export interface Trial {

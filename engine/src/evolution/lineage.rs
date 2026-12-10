@@ -125,6 +125,7 @@ impl Archive {
         } else {
             ModelLineage::new(&self.restore(i)?)
         };
+        let mutation = self.config.recorded_mutation()?;
         for child in path.into_iter().rev() {
             let r = &self.records[child];
             let Origin::Mutation {
@@ -141,7 +142,7 @@ impl Archive {
                 model_id: r.id.clone(),
                 mutation: adaptive
                     .as_ref()
-                    .map_or(&self.config.mutation, |edit| &edit.mutation)
+                    .map_or(mutation.as_ref(), |edit| &edit.mutation)
                     .clone(),
                 seed: seed.to_string(),
                 changes: changes.clone(),

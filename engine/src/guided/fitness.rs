@@ -4,7 +4,40 @@ use serde::{Deserialize, Serialize};
 
 use crate::benchmark::{Family, Profile, v2};
 
+use super::frozen_core::Metrics;
+
 pub const VERSION: &str = "guided-discovery-fitness-v1";
+pub const FROZEN_CORE_VERSION: &str = "frozen-core-fitness-v1";
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FrozenCoreFitness {
+    #[default]
+    Likelihood,
+    AnswerMass,
+    ConditionalTarget,
+    PairExact,
+    Sensitivity,
+    Combined,
+}
+
+impl FrozenCoreFitness {
+    pub(crate) fn score(self, target_log_probability: f64, metrics: &Metrics) -> f64 {
+        match self {
+            Self::Likelihood => target_log_probability,
+            Self::AnswerMass => metrics.mean_log_answer_mass,
+            Self::ConditionalTarget => metrics.conditional_target_probability,
+            Self::PairExact => metrics.pair_exact.expect("pair fitness needs retrieval"),
+            Self::Sensitivity => metrics.correct_sensitivity,
+            Self::Combined => {
+                0.35 * metrics.mean_log_answer_mass
+                    + 0.65 * metrics.mean_log_conditional_target
+                    + 0.20 * metrics.correct_sensitivity
+                    + 0.20 * metrics.pair_exact.unwrap_or(0.0)
+            }
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -1,6 +1,7 @@
 use crate::babel::{ADDRESS_BYTES, BabelAddress, BabelMind};
 use crate::benchmark::{Family, Split, evaluate, tasks};
 use crate::evolution::{Archive, Config, ModelLineage, Session};
+use crate::guided::parameter_mask::{Mask, Scope};
 use crate::parse_address;
 use crate::research_cohort::Cohort;
 use crate::research_weights::{Distribution, MutationConfig, generate, mutate, statistics};
@@ -16,6 +17,11 @@ fn json<T: Serialize>(v: &T) -> Result<String, JsError> {
 }
 fn error(msg: String) -> JsError {
     JsError::new(&msg)
+}
+
+#[wasm_bindgen(js_name=researchFrozenMask)]
+pub fn frozen_mask(scope: &str) -> Result<String, JsError> {
+    json(&Mask::new(parse::<Scope>(scope)?).description())
 }
 
 #[wasm_bindgen(js_name=researchGenerate)]
@@ -182,6 +188,21 @@ impl WasmExperiment {
             self.0
                 .archive
                 .assess_guided(seed, rounds, comparisons, exploratory)
+                .map_err(error)?,
+        )
+    }
+    #[wasm_bindgen(js_name=assessFrozenCore)]
+    pub fn assess_frozen_core(
+        &mut self,
+        seed: u32,
+        rounds: u32,
+        comparisons: u32,
+        exploratory: bool,
+    ) -> Result<String, JsError> {
+        json(
+            self.0
+                .archive
+                .assess_frozen_core(seed, rounds, comparisons, exploratory)
                 .map_err(error)?,
         )
     }

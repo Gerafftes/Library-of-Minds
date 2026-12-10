@@ -138,13 +138,17 @@ impl DecodeContext {
     }
 
     pub(crate) fn logits(&mut self, weights: &Weights) -> [f32; VOCAB_SIZE] {
+        project_readout(weights, &self.readout_input(weights))
+    }
+
+    pub(crate) fn readout_input(&mut self, weights: &Weights) -> [f32; D] {
         let mut hidden = [0.0; D];
         for position in self.prepared..self.length {
             hidden = self
                 .cache
                 .advance(weights, self.context[position], position);
         }
-        readout(weights, &hidden)
+        normalize_readout(weights, &hidden)
     }
 
     pub(crate) fn push(&mut self, token: u8) {
@@ -300,10 +304,18 @@ fn gelu(value: f32) -> f32 {
 }
 
 fn readout(weights: &Weights, hidden: &[f32; D]) -> [f32; VOCAB_SIZE] {
+    project_readout(weights, &normalize_readout(weights, hidden))
+}
+
+fn normalize_readout(weights: &Weights, hidden: &[f32; D]) -> [f32; D] {
     let tensors = &weights.0;
-    let normalized = layer_norm(hidden, &tensors[READOUT_START], &tensors[READOUT_START + 1]);
+    layer_norm(hidden, &tensors[READOUT_START], &tensors[READOUT_START + 1])
+}
+
+pub(crate) fn project_readout(weights: &Weights, normalized: &[f32; D]) -> [f32; VOCAB_SIZE] {
+    let tensors = &weights.0;
     linear(
-        &normalized,
+        normalized,
         &tensors[READOUT_START + 2],
         &tensors[READOUT_START + 3],
     )

@@ -1,5 +1,5 @@
 import { shortLink } from '../short-link'
-import { distributions, families, guidedFamilies, tensorScopes } from './research-types'
+import { distributions, families, frozenScopes, guidedFamilies, tensorScopes } from './research-types'
 
 export const label = (value: string) => value.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())
 const options = (values: readonly string[], selected = '') =>
@@ -13,9 +13,9 @@ const button = (id: string, title: string, primary = false) =>
 
 export const layout = `
 <header><h2>Research Lab</h2><p class="hint">Benchmark byte-level abilities, inspect Q8 weights and compare local searches. <a href="#/info/research">How the labs test a skill</a></p></header>
-<div class="lab-tabs" aria-label="Research modules">${['benchmark', 'weight', 'evolution', 'reference', 'sensitivity', 'guided', 'experiment']
+<div class="lab-tabs" aria-label="Research modules">${['benchmark', 'weight', 'evolution', 'reference', 'sensitivity', 'guided', 'experiment', 'frozen-core']
   .map(
-    (m, i) => `<button type="button" data-module="${m}" aria-pressed="${i === 0}">${m === 'guided' ? 'Guided Search' : label(m) + ' Lab'}</button>`
+    (m, i) => `<button type="button" data-module="${m}" aria-pressed="${i === 0}">${m === 'frozen-core' ? 'Frozen Core Search' : m === 'guided' ? 'Guided Search' : label(m) + ' Lab'}</button>`
   )
   .join('')}</div>
 <p role="status" id="lab-status" class="notice"></p>
@@ -118,8 +118,34 @@ export const layout = `
   <p class="hint">Each method receives the same tasks and inference budget. Hill climbing and evolution start from the uniform sampler.</p>
   <p><a href="${shortLink('https://github.com/Gerafftes/Library-of-Minds/blob/main/docs/guided-discovery.md').replaceAll('&', '&amp;')}">Phase 6 results</a> · <a href="${shortLink('https://github.com/Gerafftes/Library-of-Minds/blob/main/docs/research-methodology.md').replaceAll('&', '&amp;')}">Published measurements and experiment archives</a></p><div id="lab-comparison"></div>
 </section>
+<section id="lab-frozen-core" class="lab-module" hidden>
+  <h3>Frozen Core Search</h3>
+  <div class="lab-controls">
+    ${select('frozen-scope', 'Search scope', frozenScopes, 'frozen_core')}
+    <label>Benchmark<select id="lab-frozen-benchmark"><option value="character">Character selection</option><option value="retrieval" selected>Two-key retrieval</option></select></label>
+    ${select('frozen-method', 'Search strategy', ['evolution', 'random'])}
+    <label>Initialization seed<input id="lab-frozen-initial" value="226" maxlength="24" spellcheck="false"></label>
+    ${number('frozen-seed', 'Search seed', 72001, 0, 4294967295)}
+    ${select('frozen-fitness', 'Fitness', ['likelihood', 'answer_mass', 'conditional_target', 'pair_exact', 'sensitivity', 'combined'])}
+    ${select('frozen-size', 'Mutation size', ['absolute', 'relative'])}
+    ${number('frozen-count', 'Changed weights', 17, 1, 108288)}
+    ${number('frozen-rate', 'Mutation rate (%)', 0.1, 0.000001, 100, 'any')}
+    ${number('frozen-strength', 'Mutation strength (Q8 units)', 8, 1, 127)}
+    ${number('frozen-calls', 'Discovery logit budget', 960, 48, 1000000)}
+    ${number('frozen-population', 'Population size', 8, 2, 64)}
+  </div>
+  <p id="lab-frozen-mask" class="hint"></p>
+  <div class="lab-controls">
+    ${button('frozen-start', 'Start Frozen Core Search', true)}
+    <label>Comparison core seeds<input id="lab-frozen-cores" value="226, 7" spellcheck="false"></label>
+    ${button('frozen-compare', 'Compare scopes and cores')}
+    <label>Resume Frozen Core checkpoint<input id="lab-frozen-checkpoint" type="file" accept=".json"></label>
+  </div>
+  <p><a href="${shortLink('https://github.com/Gerafftes/Library-of-Minds/blob/main/docs/frozen-core-search.md').replaceAll('&', '&amp;')}">Phase 7.2 methods and results</a></p>
+  <div id="lab-frozen-comparison"></div>
+</section>
 <section id="lab-run-panel" hidden aria-label="Search results">
-  <div class="lab-actions">${button('pause', 'Pause')}${button('resume', 'Resume')}${button('stop', 'Stop')}${button('save-checkpoint', 'Export paused V2 checkpoint')}</div>
+  <div class="lab-actions">${button('pause', 'Pause')}${button('resume', 'Resume')}${button('stop', 'Stop')}${button('save-checkpoint', 'Export paused checkpoint')}</div>
   <div id="lab-progress"></div>
   <fieldset><legend>Experiment archive</legend><div class="lab-controls">
     <label>Saved run<select id="lab-saved"><option value="">Choose a run</option></select></label>
