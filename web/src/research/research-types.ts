@@ -17,6 +17,62 @@ export const distributions = [
   'v1',
 ] as const
 export const guidedFamilies = ['character', 'copy', 'pattern', 'arithmetic', 'logic', 'combined'] as const
+export const frozenScopes = ['full_model', 'frozen_core', 'output_only'] as const
+export const frozenBenchmarks = ['character', 'retrieval'] as const
+export type FrozenScope = (typeof frozenScopes)[number]
+export type FrozenBenchmark = (typeof frozenBenchmarks)[number]
+export type FrozenFitness = 'likelihood' | 'answer_mass' | 'conditional_target' | 'pair_exact' | 'sensitivity' | 'combined'
+export interface FrozenConfig {
+  scope: FrozenScope
+  initialization_seed: string
+  benchmark: FrozenBenchmark
+  mutation_size: { mode: 'relative' } | { mode: 'absolute'; count: number }
+  fitness: FrozenFitness
+}
+export interface FrozenMask {
+  version: string
+  scope: FrozenScope
+  mutable_parameters: number
+  frozen_parameters: number
+  mutable_tensors: string[]
+  frozen_tensors: string[]
+}
+export interface FrozenMetrics {
+  answer_mass: number
+  conditional_accuracy: number
+  conditional_target_probability: number
+  mean_log_answer_mass: number
+  mean_log_conditional_target: number
+  pair_exact: number | null
+  correct_sensitivity: number
+  output_entropy: number
+  dominant_output_rate: number
+}
+export interface SensitivityProbe {
+  kind: string
+  pairs: number
+  changed_output: number
+  correct: number
+  mean_total_variation: number
+}
+interface FrozenControl { exact: number; pair_exact: number | null }
+export interface FrozenReport {
+  suite: { condition: string; split: string }
+  profile: Profile
+  metrics: FrozenMetrics
+  sensitivity: SensitivityProbe[]
+  matched_base: SensitivityProbe | null
+  controls: { constant: FrozenControl; random: FrozenControl; position: FrozenControl; first_value: FrozenControl | null }
+  primary_interval: [number, number]
+}
+export interface FrozenAssessment {
+  seed: number
+  rounds: number
+  comparisons: number
+  exploratory: boolean
+  validation: FrozenReport
+  held_out: FrozenReport[]
+}
 export const tensorScopes = ['token_embedding', 'position_embedding', 'attention', 'feedforward', 'layer_norm', 'biases', 'output_head', 'block_0', 'block_1'] as const
 export type Family = (typeof families)[number]
 export type GuidedFamily = (typeof guidedFamilies)[number]
@@ -78,6 +134,7 @@ export interface Config {
   time_ms: number
   mutation: Mutation
   guided?: { families: GuidedFamily[]; fitness: string; constant_penalty: number; reference?: ReferenceOrigin }
+  frozen_core?: FrozenConfig
 }
 export interface Profile {
   family: Family | GuidedFamily | null
@@ -100,12 +157,12 @@ export interface NodeRecord {
   root: number
   generation: number
   origin: {
-    kind: 'sample' | 'supplied' | 'mutation'
+    kind: 'seeded' | 'sample' | 'supplied' | 'mutation'
     parent?: number
     seed?: number
     changes?: { index: number; before: number; after: number }[]
   }
-  score: Pick<Profile, 'exact_rate' | 'mean_log_probability'> & { fitness?: number }
+  score: Pick<Profile, 'exact_rate' | 'mean_log_probability'> & { fitness?: number; frozen_core?: FrozenMetrics }
 }
 export interface Work {
   models: number
@@ -116,6 +173,7 @@ export interface Work {
   elapsed_ms: number
   peak_accounted_bytes: number
   guided?: { prompt_bytes: number; processed_tokens: number; proposal_micros: number; resumed_calls: number }
+  frozen_core?: { transformer_calls: number; readouts: number; cached_readouts: number; mutated_codes: number; mutation_delta_q8: number }
 }
 export interface Generation {
   generation: number
@@ -163,6 +221,13 @@ export interface Archive {
   winner_hex: string | null
   discovery: Profile | null
   guided_assessment?: { results: IndependentResult[]; exploratory: boolean; comparisons: number }
+  frozen_core?: {
+    mask: FrozenMask
+    root_id: string
+    frozen_before: { tensor: string; sha256: string }[]
+    frozen_after: { tensor: string; sha256: string }[] | null
+    assessment: FrozenAssessment | null
+  }
   assessment: {
     validation: Profile
     held_out: Profile
@@ -216,6 +281,8 @@ export type Request =
   | { op: 'reference'; bytes: Uint8Array; prompt: string; maxBytes: number; suite?: SuiteV2 }
   | { op: 'intervention'; bytes: Uint8Array; donor: Uint8Array; config: { scope: string; operation: string; family: GuidedFamily; seed: number } }
   | { op: 'tensorScope'; scope: string }
+  | { op: 'frozenMask'; scope: FrozenScope }
+  | { op: 'assessFrozen'; text: string; seed: number; rounds: number; comparisons: number; exploratory: boolean }
   | { op: 'assessGuided'; text: string; seed: number; comparisons: number; exploratory: boolean }
   | { op: 'readLineage'; text: string }
   | { op: 'import'; text: string }

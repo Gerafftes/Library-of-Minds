@@ -60,10 +60,20 @@ def fixture():
     return (json.dumps(dict(rows=rows, reactions=reactions), separators=(",", ":")) + "\n").encode()
 
 
+def same(actual, expected):
+    if isinstance(expected, float):
+        return math.isclose(actual, expected, rel_tol=0, abs_tol=1e-12)
+    if isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(same(actual[k], v) for k, v in expected.items())
+    if isinstance(expected, list):
+        return len(actual) == len(expected) and all(same(a, b) for a, b in zip(actual, expected))
+    return actual == expected
+
+
 if __name__ == "__main__":
     path = Path(__file__).resolve().parents[1] / "fixtures" / "frozen-core-answer-metrics.json"
     if sys.argv[1:] == ["--check"]:
-        assert path.read_bytes() == fixture(), "The Python metric reference has drifted."
+        assert same(json.loads(path.read_bytes()), json.loads(fixture())), "The Python metric reference has drifted."
     elif not sys.argv[1:]:
         path.write_bytes(fixture())
     else:

@@ -1,13 +1,17 @@
 import './research.css'
+import { parseAddress } from '../address'
 import { babelDigest, downloadFile, hexBytes, parseBabelHex, readBabelAddressFile } from '../babel-address'
 import type { BabelBytes } from '../babel-address'
 import { openResearchModel } from '../babel'
 import { label, layout } from './research-layout'
 import {
   comparisons,
+  frozenDiagnostics,
   lineage,
   node,
   pct,
+  optionalPct,
+  showFrozenAssessment,
   showProfiles,
   showWeights,
   table,
@@ -16,12 +20,16 @@ import {
 import type { Trial } from './research-results'
 import { listRuns, readRun, storeRun, markTestExposure } from './research-storage'
 import type { SavedRun } from './research-storage'
-import { families } from './research-types'
+import { families, frozenScopes } from './research-types'
 import type {
   Archive,
   Config,
   Distribution,
   Family,
+  FrozenConfig,
+  FrozenMask,
+  FrozenMetrics,
+  FrozenScope,
   GuidedFamily,
   InterventionResult,
   ReferenceResult,
@@ -83,6 +91,8 @@ let model: { bytes: BabelBytes; id: string; lineage?: ModelLineage } | undefined
 let stats: WeightStats | undefined, reference: WeightStats | undefined
 let archive: Archive | undefined, saved: SavedRun | undefined
 let trials: Trial[] = []
+const frozenTestSeed = 7282
+type FrozenTrial = { id: string; settings: FrozenConfig; calls: number; raw: number; metrics: FrozenMetrics; held?: number }
 type Association = {
   mean: number
   pearson_with_target_logp: number | null
@@ -110,7 +120,7 @@ function setupWorker() {
         (p.operator_counts ? ' · improving mutations ' +
           p.operator_counts.reduce((sum, op) => sum + op.improvements, 0) : '')
     } else if (data.op === 'checkpoint') {
-      downloadFile('library-of-minds-guided-checkpoint.json', new Blob([data.value], { type: 'application/json' }))
+      downloadFile('library-of-minds-search-checkpoint.json', new Blob([data.value], { type: 'application/json' }))
       status('Paused search checkpoint exported.')
     } else if (data.op === 'paused' || data.op === 'resumed') {
       paused = data.op === 'paused'
@@ -174,7 +184,7 @@ function controls() {
   el<HTMLButtonElement>('export-lineage').disabled = busy || !model?.lineage
   el<HTMLButtonElement>('cohort').disabled = busy || !archive?.work.models
   el<HTMLButtonElement>('export-comparison').disabled = busy || !trials.length
-  el<HTMLButtonElement>('test').disabled ||= !!saved?.imported || !!archive?.assessment || !!archive?.guided_assessment
+  el<HTMLButtonElement>('test').disabled ||= !!saved?.imported || !!archive?.assessment || !!archive?.guided_assessment || !!archive?.frozen_core?.assessment
   el<HTMLButtonElement>('save-checkpoint').disabled = !searching || !paused || !guidedRunning || stopRequested
   el<HTMLButtonElement>('reference-open').disabled = busy || !trainedReference
   el<HTMLButtonElement>('reference-export').disabled = busy || !trainedReference
@@ -182,14 +192,16 @@ function controls() {
 }
 function showModule(name: string) {
   moduleName = name
-  for (const m of ['benchmark', 'weight', 'evolution', 'reference', 'sensitivity', 'guided', 'experiment']) el(m).hidden = m !== name
+  for (const m of ['benchmark', 'weight', 'evolution', 'reference', 'sensitivity', 'guided', 'experiment', 'frozen-core']) el(m).hidden = m !== name
   main
     .querySelectorAll<HTMLButtonElement>('[data-module]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.module === name)))
-  const search = ['evolution', 'experiment', 'guided'].includes(name)
-  el('model-source').hidden = ['experiment', 'reference'].includes(name)
-  el('mutation-settings').hidden = !search && name !== 'weight'
+  const frozen = name === 'frozen-core'
+  const search = ['evolution', 'experiment', 'guided', 'frozen-core'].includes(name)
+  el('model-source').hidden = ['experiment', 'reference', 'frozen-core'].includes(name)
+  el('mutation-settings').hidden = frozen || (!search && name !== 'weight')
   el('search-settings').hidden = !search
+  input('calls').closest('label')!.hidden = frozen
   el('guided-settings').hidden = name !== 'guided' && name !== 'experiment'
   el('benchmark-settings').hidden = !['benchmark', 'evolution', 'experiment'].includes(name)
   el('run-panel').hidden = !search
@@ -198,8 +210,10 @@ function showModule(name: string) {
   if (all.disabled && all.selected) input('family').value = 'character'
   if (location.hash === '#/research')
     document.querySelector<HTMLAnchorElement>('.skip')!.href =
-      name === 'experiment' ? '#lab-seeds' : name === 'reference' ? '#lab-reference-file' : '#lab-distribution'
+      name === 'experiment' ? '#lab-seeds' : name === 'reference' ? '#lab-reference-file' :
+      frozen ? '#lab-frozen-scope' : '#lab-distribution'
   controls()
+  if (frozen && !busy) void action(showFrozenMask)
 }
 async function choose(bytes: BabelBytes, trail?: ModelLineage) {
   const id = hexBytes(await babelDigest(bytes))
@@ -301,6 +315,42 @@ function guidedConfig(method: Method, seed: number): Config {
   return c
 }
 
+function frozenFields() {
+  const absolute = value('frozen-size') === 'absolute'
+  input('frozen-count').closest('label')!.hidden = !absolute
+  input('frozen-rate').closest('label')!.hidden = absolute
+  const fitness = el<HTMLSelectElement>('frozen-fitness')
+  const pair = Array.from(fitness.options).find((o) => o.value === 'pair_exact')!
+  pair.disabled = value('frozen-benchmark') !== 'retrieval'
+  if (pair.selected && pair.disabled) fitness.value = 'likelihood'
+}
+
+async function showFrozenMask() {
+  frozenFields()
+  const scope = value('frozen-scope') as FrozenScope
+  const mask = await rpc<FrozenMask>({ op: 'frozenMask', scope }, 'frozenMask')
+  el('frozen-mask').textContent = `${mask.mutable_parameters.toLocaleString()} mutable · ${mask.frozen_parameters.toLocaleString()} frozen`
+}
+
+function frozenConfig(scope = value('frozen-scope') as FrozenScope, initial = value('frozen-initial')): Config {
+  const benchmark = value('frozen-benchmark') as FrozenConfig['benchmark']
+  const absolute = value('frozen-size') === 'absolute'
+  const population = number('frozen-population')
+  return {
+    method: value('frozen-method') as Method, distribution: 'uniform',
+    family: benchmark === 'character' ? 'character' : 'copy', seed: number('frozen-seed'),
+    benchmark_seed: 7211, rounds: benchmark === 'character' ? 12 : 2,
+    population, parents: 2, elites: 1, immigrants: population > 2 ? 1 / population : 0,
+    generations: 100000, patience: 0, max_calls: Math.floor(number('frozen-calls') / 48) * 48,
+    memory_mib: number('memory'), time_ms: number('seconds') * 1000,
+    mutation: { method: 'multiple', rate: absolute ? 0.001 : number('frozen-rate') / 100,
+      strength: number('frozen-strength'), max_changes: 108288, tensors: [] },
+    frozen_core: { scope, initialization_seed: parseAddress(initial), benchmark,
+      mutation_size: absolute ? { mode: 'absolute', count: number('frozen-count') } : { mode: 'relative' },
+      fitness: value('frozen-fitness') as FrozenConfig['fitness'] },
+  }
+}
+
 async function startingPopulation(): Promise<Uint8Array> {
   if (value('start-source') === 'generated_population') return new Uint8Array()
   if (value('start-source') === 'selected_model') return (await selected()).bytes
@@ -320,7 +370,9 @@ function renderArchive() {
   el('feature-label').hidden = true
   const origin = saved.imported
     ? 'Imported · unverified'
-    : a.config.guided?.reference
+    : a.config.frozen_core
+      ? 'Frozen Core Search · ' + label(a.config.frozen_core.scope)
+      : a.config.guided?.reference
       ? 'Reference-guided · trained root'
       : a.config.guided
         ? 'Benchmark V2 discovery'
@@ -354,7 +406,7 @@ function renderArchive() {
         ? 'Mutated descendant'
         : winner.origin.kind === 'supplied'
           ? 'Supplied starting model'
-          : 'Unmodified sample'
+          : winner.origin.kind === 'seeded' ? 'Untrained seed root' : 'Independent sample'
     el('result').append(
       node('p', provenance + ' · generation ' + winner.generation + ' · ' + winner.id.slice(0, 16))
     )
@@ -363,7 +415,21 @@ function renderArchive() {
     ['Prompt bytes', 'Processed tokens', 'Proposal μs', 'Checkpoint replay calls'],
     [[w.guided.prompt_bytes, w.guided.processed_tokens, w.guided.proposal_micros, w.guided.resumed_calls]]
   ))
-  if (a.history.length) el('result').append(trajectory(a.history, !!a.config.guided))
+  if (a.frozen_core && w.frozen_core) {
+    const { mask, root_id, frozen_before, frozen_after } = a.frozen_core
+    const { transformer_calls, readouts, cached_readouts, mutated_codes, mutation_delta_q8 } = w.frozen_core
+    const details = node('details')
+    details.append(node('summary', 'Frozen tensors and SHA-256'), node('p', 'Untrained root ' + root_id),
+      table(['Tensor', 'Before', 'After'], frozen_before.map((entry, i) =>
+        [entry.tensor, entry.sha256, frozen_after?.[i]?.sha256 ?? '—'])))
+    el('result').append(table(
+      ['Mutable parameters', 'Frozen parameters', 'Transformer calls', 'Readouts', 'Cached readouts', 'Changed codes', 'Total Q8 change'],
+      [[mask.mutable_parameters, mask.frozen_parameters, transformer_calls, readouts, cached_readouts, mutated_codes, mutation_delta_q8]]
+    ), details)
+    const metrics = a.winner === null ? undefined : a.records[a.winner].score.frozen_core
+    if (metrics) el('result').append(frozenDiagnostics(metrics))
+  }
+  if (a.history.length) el('result').append(trajectory(a.history, !!(a.config.guided || a.config.frozen_core)))
   if (a.discovery) {
     const p = node('div')
     showProfiles(p, [a.discovery])
@@ -396,6 +462,7 @@ function renderArchive() {
         r.profile.inference_calls])
     ))
   }
+  if (a.frozen_core?.assessment) showFrozenAssessment(out, a.frozen_core.assessment, saved.imported)
   lineage(
     el('lineage'),
     a,
@@ -422,9 +489,11 @@ async function refreshSaved() {
 function display(text: string, imported: boolean, id = crypto.randomUUID() as string) {
   archive = JSON.parse(text) as Archive
   const c = archive.config
-  input('test-seed').value = String(archive.assessment?.held_out.examples[0]?.seed ?? c.benchmark_seed)
+  input('test-seed').value = String(c.frozen_core ? (archive.frozen_core?.assessment?.seed ?? frozenTestSeed) :
+    (archive.assessment?.held_out.examples[0]?.seed ?? c.benchmark_seed))
+  const subject = c.frozen_core ? `${label(c.frozen_core.scope)} · ${label(c.frozen_core.benchmark)} · core ${c.frozen_core.initialization_seed}` : label(c.family)
   const title =
-    `${label(c.method)} · ${label(c.family)} · seed ${c.seed} · ${archive.work.models} models` +
+    `${label(c.method)} · ${subject} · seed ${c.seed} · ${archive.work.models} models` +
     (imported ? ' · imported' : '')
   saved = { id, title, text, imported, bytes: new Blob([text]).size }
   renderArchive()
@@ -451,7 +520,8 @@ async function runSearch(request: Request, guided: boolean, message: string) {
 }
 function runOne(c: Config, starts: Uint8Array, lineages?: StartingLineage[]) {
   return runSearch({ op: 'start', config: c, starts, runtime: browserRuntime(), lineages },
-    !!c.guided, 'Running ' + label(c.method) + ' · seed ' + c.seed)
+    !!(c.guided || c.frozen_core), c.frozen_core ?
+      `Running ${label(c.frozen_core.scope)} · core ${c.frozen_core.initialization_seed}` : 'Running ' + label(c.method) + ' · seed ' + c.seed)
 }
 function trial(a: Archive): Trial {
   const w = a.work
@@ -560,6 +630,90 @@ async function compare(guided = false) {
       : 'Comparison complete. Independent assessments are saved locally.'
   )
 }
+
+function showFrozenComparison(results: FrozenTrial[]) {
+  const comparison = table(
+    ['Scope', 'Core seed', 'Calls', 'Discovery exact', 'Pair exact', 'Answer mass', 'Conditional accuracy',
+      'Correct reactions', 'Held-out primary score', 'Archive'],
+    results.map((r) => [label(r.settings.scope), r.settings.initialization_seed, r.calls, pct(r.raw),
+      optionalPct(r.metrics.pair_exact), pct(r.metrics.answer_mass), pct(r.metrics.conditional_accuracy),
+      pct(r.metrics.correct_sensitivity), optionalPct(r.held ?? null), ''])
+  )
+  comparison.querySelectorAll('tbody tr').forEach((row, i) => {
+    const show = node('button', 'Show run')
+    show.type = 'button'
+    show.setAttribute('aria-label', `Show ${label(results[i].settings.scope)}, core ${results[i].settings.initialization_seed}`)
+    show.onclick = () => void action(async () => {
+      const entry = await readRun(results[i].id)
+      if (!entry) throw new Error('The saved comparison run is unavailable.')
+      display(entry.text, entry.imported, entry.id)
+      status('Opened the comparison run.')
+    })
+    row.lastElementChild!.append(show)
+  })
+  el('frozen-comparison').replaceChildren(comparison)
+  controls()
+}
+
+async function frozenAssessment(entry: SavedRun, seed: number, comparisons: number, exploratory: boolean) {
+  const text = await rpc<string>({ op: 'assessFrozen', text: entry.text, seed, rounds: 16, comparisons, exploratory }, 'assessed')
+  display(text, false, entry.id)
+  await persist()
+}
+
+async function compareFrozen() {
+  const seeds = value('frozen-cores').split(',').map(parseAddress)
+  if (seeds.length < 2 || seeds.length > 8 || new Set(seeds).size !== seeds.length) {
+    throw new Error('Enter two to eight distinct initialization seeds.')
+  }
+  stopRequested = false
+  const results: FrozenTrial[] = []
+  el('frozen-comparison').replaceChildren()
+  for (const seed of seeds) for (const scope of frozenScopes) {
+    if (stopRequested) return
+    const settings = frozenConfig(scope, seed)
+    display(await runOne(settings, new Uint8Array()), false)
+    await persist()
+    if (archive!.winner !== null) {
+      const score = archive!.records[archive!.winner].score
+      results.push({ id: saved!.id, settings: settings.frozen_core!, calls: archive!.work.inference_calls,
+        raw: score.exact_rate, metrics: score.frozen_core! })
+      showFrozenComparison(results)
+    }
+    if (archive!.stop_reason !== 'inference_budget') {
+      status('Comparison paused before the full budget. Completed runs are saved.')
+      return
+    }
+  }
+
+  // Hold out every test bank until the last discovery run is frozen.
+  assessingBatch = true
+  controls()
+  const exploratory = await markTestExposure(archive!.generator_version, results[0].settings.benchmark)
+  status('Testing the frozen winners on fresh tags and changed prompts.')
+  for (const result of results) {
+    if (stopRequested) {
+      status('Testing stopped. Completed assessments are saved.')
+      return
+    }
+    const entry = await readRun(result.id)
+    if (!entry) throw new Error('A saved comparison run is unavailable.')
+    await frozenAssessment(entry, frozenTestSeed, results.length * 7, exploratory)
+    const base = archive!.frozen_core!.assessment!.held_out[0]
+    result.held = base.metrics.pair_exact ?? base.profile.exact_rate
+    showFrozenComparison(results)
+  }
+  status(exploratory ? 'Comparison complete. The test banks were previously opened.' : 'Comparison and held-out assessments complete.')
+}
+
+function sameFrozenMetrics(a: FrozenMetrics | undefined, b: FrozenMetrics | undefined) {
+  if (!a || !b) return a === b
+  return (Object.keys(a) as (keyof FrozenMetrics)[]).every((key) => {
+    const next = a[key], old = b[key]
+    return next === null || old === null ? next === old : Math.abs(next - old) < 1e-10
+  })
+}
+
 export function openResearch() {
   if (initialized) return
   initialized = true
@@ -687,6 +841,16 @@ export function openResearch() {
   })
   on('compare', () => compare())
   on('compare-guided', () => compare(true))
+  on('frozen-compare', compareFrozen)
+  el('frozen-scope').onchange = () => void action(showFrozenMask)
+  el('frozen-benchmark').onchange = frozenFields
+  el('frozen-size').onchange = frozenFields
+  on('frozen-start', async () => {
+    stopRequested = false
+    display(await runOne(frozenConfig(), new Uint8Array()), false)
+    await persist()
+    status('Search frozen · ' + label(archive!.stop_reason) + '.')
+  })
   on('guided-start', async () => {
     stopRequested = false
     const c = guidedConfig(value('guided-method') as Method, number('guided-seed'))
@@ -698,18 +862,20 @@ export function openResearch() {
     await persist()
     status('Guided search frozen · ' + label(archive!.stop_reason) + '.')
   })
-  input('guided-checkpoint').onchange = () => void action(async () => {
-    const file = input('guided-checkpoint').files?.[0]
-    input('guided-checkpoint').value = ''
-    if (!file) return
-    if (file.size > 324864) throw new Error('Checkpoint exceeds the file limit.')
-    stopRequested = false
-    const text = await runSearch({ op: 'resumeCheckpoint', text: await file.text(), runtime: browserRuntime() },
-      true, 'Replaying the saved search prefix and resuming.')
-    display(text, false)
-    await persist()
-    status('Resumed search frozen · ' + label(archive!.stop_reason) + '.')
-  })
+  for (const id of ['guided-checkpoint', 'frozen-checkpoint']) {
+    input(id).onchange = () => void action(async () => {
+      const file = input(id).files?.[0]
+      input(id).value = ''
+      if (!file) return
+      if (file.size > 324864) throw new Error('Checkpoint exceeds the file limit.')
+      stopRequested = false
+      const text = await runSearch({ op: 'resumeCheckpoint', text: await file.text(), runtime: browserRuntime() },
+        true, 'Replaying the saved search prefix and resuming.')
+      display(text, false)
+      await persist()
+      status('Resumed search frozen · ' + label(archive!.stop_reason) + '.')
+    })
+  }
   el('save-checkpoint').onclick = () => worker.postMessage({ op: 'checkpoint' })
   input('reference-file').onchange = () => {
     trainedReference = undefined
@@ -863,6 +1029,7 @@ export function openResearch() {
       const text = await rpc<string>({ op: 'import', text: await file.text() }, 'imported')
       const imported = JSON.parse(text) as Archive
       if (imported.assessment) await markTestExposure(imported.generator_version, imported.config.family)
+      if (imported.frozen_core?.assessment) await markTestExposure(imported.generator_version, imported.config.frozen_core!.benchmark)
       display(text, true)
       await persist()
       status('Archive imported. Performance claims remain unverified.')
@@ -882,6 +1049,13 @@ export function openResearch() {
     )
   })
   on('test', async () => {
+    if (archive!.config.frozen_core) {
+      const seed = number('test-seed')
+      const repeated = await markTestExposure(archive!.generator_version, archive!.config.frozen_core.benchmark)
+      await frozenAssessment(saved!, seed, 7, repeated || seed === 7281)
+      status('Held-out assessment complete.')
+      return
+    }
     const text = await rpc<string>(
       archive!.config.guided
         ? { op: 'assessGuided', text: saved!.text, comparisons: archive!.config.guided.families.length * 3,
@@ -916,7 +1090,8 @@ export function openResearch() {
           r.id === old.records[i].id &&
           Math.abs((r.score.fitness ?? 0) - (old.records[i].score.fitness ?? 0)) < 1e-10 &&
           Math.abs(r.score.mean_log_probability - old.records[i].score.mean_log_probability) < 1e-10 &&
-          r.score.exact_rate === old.records[i].score.exact_rate
+          r.score.exact_rate === old.records[i].score.exact_rate &&
+          sameFrozenMetrics(r.score.frozen_core, old.records[i].score.frozen_core)
       )
     display(text, false)
     await persist()

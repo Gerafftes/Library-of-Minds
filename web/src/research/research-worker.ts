@@ -5,6 +5,7 @@ import init, {
   researchGenerate,
   researchReference,
   researchIntervention,
+  researchFrozenMask,
   researchTensorScope,
   researchManualMutation,
   researchRestoreLineage,
@@ -100,6 +101,9 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
       case 'tensorScope':
         send('tensorScope', JSON.parse(researchTensorScope(data.scope)))
         break
+      case 'frozenMask':
+        send('frozenMask', JSON.parse(researchFrozenMask(JSON.stringify(data.scope))))
+        break
       case 'pause':
         if (run && !paused) {
           accumulated += performance.now() - since
@@ -171,6 +175,7 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
       case 'import':
       case 'restore':
       case 'assess':
+      case 'assessFrozen':
       case 'assessGuided': {
         const archive = WasmExperiment.fromJSON(data.text)
         try {
@@ -185,6 +190,9 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
           else if (data.op === 'import') send('imported', archive.json())
           else if (data.op === 'assessGuided') {
             archive.assessGuided(data.seed, 64, data.comparisons, data.exploratory)
+            send('assessed', archive.json())
+          } else if (data.op === 'assessFrozen') {
+            archive.assessFrozenCore(data.seed, data.rounds, data.comparisons, data.exploratory)
             send('assessed', archive.json())
           } else {
             archive.assessDesign(data.rounds, data.finalists, data.exploratory, data.seed)

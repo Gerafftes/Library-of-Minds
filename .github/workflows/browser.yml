@@ -31,6 +31,7 @@ jobs:
         run: |
           python3 tests/check_research_study.py
           python3 tests/check_guided_study.py --extract-reference "$RUNNER_TEMP/phase6-reference"
+          python3 tests/reference/generate_answer_metrics.py --check
           cargo fmt --manifest-path engine/Cargo.toml --check
           cargo clippy --locked --manifest-path engine/Cargo.toml --all-targets -- -D warnings
           cargo test --locked --release --manifest-path engine/Cargo.toml
@@ -53,6 +54,7 @@ jobs:
           cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example research_parity | node tests/wasm-research-parity.mjs
           node tests/wasm-research-weights-parity.mjs
           node tests/wasm-guided-parity.mjs "$RUNNER_TEMP/phase6-reference"
+          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example frozen_core_search_study -- parity | node tests/wasm-frozen-core-search-parity.mjs
       - name: Build and test the website
         working-directory: web
         run: |

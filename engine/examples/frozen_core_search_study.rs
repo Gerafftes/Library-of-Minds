@@ -16,6 +16,9 @@ use mind_engine::research_weights::Distribution;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::json;
 
+#[path = "support/frozen_assessment.rs"]
+mod assessment;
+
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
 const DESIGN: &str = "frozen-core-search-study-v1";
@@ -60,13 +63,13 @@ struct Milestone {
 
 #[derive(Serialize, Deserialize)]
 struct Threshold {
-    metric: &'static str,
+    metric: String,
     value: f64,
     first_calls: Option<u32>,
     first_model: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 struct Outcome {
     trial: Trial,
     milestones: Vec<Milestone>,
@@ -161,7 +164,7 @@ fn thresholds(task: Benchmark) -> Vec<Threshold> {
     values
         .into_iter()
         .map(|(metric, value)| Threshold {
-            metric,
+            metric: metric.into(),
             value,
             first_calls: None,
             first_model: None,
@@ -194,7 +197,7 @@ fn run_trial(dir: &Path, trial: Trial, runtime: &str) -> Result<(Archive, Outcom
             .iter_mut()
             .filter(|stage| stage.first_calls.is_none())
         {
-            let observed = match stage.metric {
+            let observed = match stage.metric.as_str() {
                 "answer_mass" => metrics.answer_mass,
                 "conditional_accuracy" => metrics.conditional_accuracy,
                 "correct_sensitivity" => metrics.correct_sensitivity,
@@ -426,12 +429,40 @@ fn run(dir: &Path, workers: usize) -> Result<()> {
     Ok(())
 }
 
+fn parity() -> Result<()> {
+    let mut cases = Vec::new();
+    for benchmark in TASKS {
+        for scope in SCOPES {
+            for (method, cached) in [(Method::Evolution, true), (Method::Random, false)] {
+                let mut trial = make_trial(benchmark, scope, SEEDS[0], "parity", vec![576]);
+                trial.config.method = method;
+                let settings = trial.config.frozen_core.as_mut().unwrap();
+                settings.cache_readout = cached;
+                settings.mutation_size = SIZES[0];
+                settings.fitness = Fitness::Combined;
+                let mut search = Session::new(trial.config, vec![])?;
+                while !search.stopped() {
+                    search.step(0)?;
+                }
+                let mut archive = search.finish("native parity".into())?;
+                archive.assess_frozen_core(TEST_SEED, 2, 7, false)?;
+                cases.push(archive);
+            }
+        }
+    }
+    serde_json::to_writer(std::io::stdout().lock(), &cases)?;
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.as_slice() {
+        [cmd] if cmd == "parity" => parity(),
         [cmd, dir, runtime] if cmd == "pilot" => pilot(Path::new(dir), runtime),
         [cmd, dir, budgets, runtime] if cmd == "plan" => plan(Path::new(dir), budgets, runtime),
         [cmd, dir, workers] if cmd == "run" => run(Path::new(dir), workers.parse()?),
-        _ => Err("Use pilot <directory> <runtime>, plan <directory> <budgets> <runtime>, or run <directory> <workers>.".into()),
+        [cmd, dir, refs] if cmd == "freeze" => assessment::freeze(Path::new(dir), Path::new(refs)),
+        [cmd, dir] if cmd == "assess" => assessment::assess(Path::new(dir)),
+        _ => Err("Use pilot <directory> <runtime>, plan <directory> <budgets> <runtime>, run <directory> <workers>, freeze <directory> <phase-7.1 archives>, or assess <directory>.".into()),
     }
 }
