@@ -35,3 +35,23 @@ Raw exact scores one unmasked greedy byte. Retrieval pair exact requires both an
 ### Q8 decision
 
 The canonical Rust codec converts the FP32 checkpoints at their final update. For Frozen Core only, a drop of more than five percentage points in raw exact or retrieval pair exact on the validation bank triggers the quantized-core follow-up for that task. A trigger on one seed runs the follow-up on all six seeds for the task. This variant starts with the seed's canonical Q8-decoded `blocks.*` tensors, freezes them and fits the same four interface tensors with the same minibatches. The held-out banks open after the validation decision and any follow-up training. This threshold follows the absolute scale of the [Phase 6 quantization check](reference-models.md#training).
+
+## Reproduce
+
+Run from a Git checkout with the [pinned Python environment](reference.md#regenerate-test-fixtures) and the [Rust and WebAssembly tools](../README.md#run-the-browser-app-locally). Choose an empty output directory. The quantized-core training command fits only tasks selected in `adaptation.json`.
+
+```sh
+study_dir=$(mktemp -d "${TMPDIR:-/tmp}/minds-phase7-1.XXXXXX")
+cargo build --locked --release --manifest-path engine/Cargo.toml --example frozen_core_study
+study_engine=engine/target/release/examples/frozen_core_study
+python tests/reference/train_frozen_core.py "$study_dir" --seeds 226
+python tests/reference/evaluate_frozen_core.py "$study_engine" "$study_dir" validation --seeds 226
+python tests/reference/train_frozen_core.py "$study_dir" --seeds 7 73 733 7333 73333
+python tests/reference/evaluate_frozen_core.py "$study_engine" "$study_dir" validation
+python tests/reference/train_frozen_core.py "$study_dir" --quantized-core
+python tests/reference/evaluate_frozen_core.py "$study_engine" "$study_dir" assessment
+sh engine/build-wasm.sh
+node tests/wasm-frozen-core-parity.mjs "$study_dir"
+```
+
+The paired minibatch arrays and dataset text are shared across arms. Each run contains `training.json`, its FP32 checkpoint, and a `.babel` file for each compatible model. Quantization reports record tensor names, offsets, scales, saturation counts and absolute errors. A `.babel` file includes the full address at bytes 16–108,303 inclusive and its 32-byte checksum after the address. `validation/` and `assessment/` contain native predictions and raw logits. Each `*.f32le` file is a row-major matrix of 256 little-endian `float32` values per prompt in dataset order. Byte IDs index the columns directly. `pytorch-parity.json` and `wasm.json` record cross-runtime checks. [Complete Babel format](complete-babel.md#identity-and-interchange)

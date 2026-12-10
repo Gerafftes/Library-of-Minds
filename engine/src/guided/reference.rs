@@ -1,7 +1,9 @@
 use safetensors::{Dtype, SafeTensors};
 use serde::Serialize;
 
-use crate::babel::{BabelAddress, encode_weights};
+use crate::babel::{
+    BabelAddress, TensorConversionStatistics, encode_weights, tensor_conversion_statistics,
+};
 use crate::benchmark::{Family, v2};
 use crate::weights::{SPECS, Weights};
 use crate::{PARAMETER_COUNT, VOCAB_SIZE, inference};
@@ -23,6 +25,10 @@ pub struct Reference {
 
 impl Reference {
     pub fn from_safetensors(file: &[u8]) -> Result<Self, String> {
+        Self::read_safetensors(file, false)
+    }
+
+    fn read_safetensors(file: &[u8], no_core: bool) -> Result<Self, String> {
         if file.len() > MAX_FILE_BYTES {
             return Err("Reference checkpoint exceeds the file limit.".into());
         }
@@ -35,9 +41,12 @@ impl Reference {
             return Err("Choose a versioned FP32 reference checkpoint.".into());
         }
         let stage = meta.get("stage").ok_or("Missing reference stage.")?;
+        if no_core != (stage == "trained-no-core") {
+            return Err("The No-Core control requires its experimental inference path.".into());
+        }
         let family = match stage.as_str() {
             "untrained" if meta.get("family").is_some_and(|f| f == "baseline") => None,
-            "trained" | "qat" => {
+            "trained" | "qat" | "trained-no-core" => {
                 let name = meta.get("family").ok_or("Missing reference family.")?;
                 let family = serde_json::from_value(serde_json::Value::String(name.clone()))
                     .map_err(|_| "Unknown reference family.")?;
@@ -85,6 +94,12 @@ impl Reference {
         encode_weights(&self.weights)
     }
 
+    pub fn q8_with_tensor_statistics(&self) -> (BabelAddress, Vec<TensorConversionStatistics>) {
+        let address = self.q8();
+        let statistics = tensor_conversion_statistics(&self.weights, &address);
+        (address, statistics)
+    }
+
     pub fn assess(&self, suite: v2::Suite, comparisons: u32) -> Result<v2::ResultV2, String> {
         v2::assess_weights(
             &self.weights,
@@ -100,5 +115,24 @@ impl Reference {
 
     pub fn generate(&self, prompt: &str, max_bytes: usize) -> Vec<u8> {
         inference::generate_text(&self.weights, prompt, max_bytes, false)
+    }
+}
+
+/// A Phase 7.1 control that retains the embeddings and final LayerNorm/readout.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NoCoreControl(Reference);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl NoCoreControl {
+    pub fn from_safetensors(file: &[u8]) -> Result<Self, String> {
+        Reference::read_safetensors(file, true).map(Self)
+    }
+
+    pub fn provenance(&self) -> &Provenance {
+        &self.0.provenance
+    }
+
+    pub fn next_logits(&self, tokens: &[u8]) -> Result<[f32; VOCAB_SIZE], crate::ContextError> {
+        inference::no_core_logits(&self.0.weights, tokens)
     }
 }
