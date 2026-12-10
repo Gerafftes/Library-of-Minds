@@ -1,0 +1,35 @@
+{
+  "version": "behavioral-atlas-study-v1",
+  "profile": "behavior-profile-v1",
+  "benchmark": "behavioral-atlas-byte-tasks-v1",
+  "quality": "actual-then-log-target-v1",
+  "atlas_side": 10,
+  "discovery": {"seed": 7311, "character_rounds": 12, "retrieval_rounds": 2},
+  "mapping": {
+    "distributions": ["uniform", "seeded", "architecture_aware", "sparse"],
+    "seeds": [226, 7, 73],
+    "pilot_models_per_seed": 1000,
+    "main_models_per_seed": 2000,
+    "reference_selection": "The 14 gradient-free optimization finalists from the sealed Phase 7.2 selection and all 36 trained Phase 7.1 controls in that selection."
+  },
+  "search": {
+    "methods": ["random_search", "standard_evolution", "map_elites"],
+    "scopes": ["full_model", "frozen_core", "output_only"],
+    "initialization_seeds": ["226", "7", "73", "733", "7333", "73333"],
+    "large_tier_initialization_seeds": ["226", "7"],
+    "search_seed": 73001,
+    "distribution": "architecture_aware",
+    "initial_population": 8,
+    "mutation_count": 17,
+    "mutation_strength": 8,
+    "requested_logit_budgets": [1000, 10000, 100000, 240000]
+  },
+  "independent": {
+    "seed": 7381,
+    "rounds": 64,
+    "diversity_bin_bands": [[0, 2], [3, 5], [6, 9]],
+    "selection": "Per benchmark and method, pool the middle-cutoff archives across roots and masks. Select the highest-ranked elite in each nonempty diversity band. Deduplicate IDs within each benchmark and include all 36 trained controls. Freeze the complete addresses before evaluating the test banks.",
+    "correction": "Two-sided simultaneous 95% Hoeffding intervals at the tag level. Count every selected model and bank in the Bonferroni correction.",
+    "power_scope": "Report the observed threshold for a lower bound above chance. With at most 54 models and seven banks each, 64 tags give a half-width below 0.275. The plan targets large effects and does not resolve small gains."
+  }
+}

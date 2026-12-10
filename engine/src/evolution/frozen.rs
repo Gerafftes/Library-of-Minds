@@ -76,10 +76,14 @@ pub(crate) struct Anchor {
 
 impl Anchor {
     pub(crate) fn new(config: &FrozenCoreConfig) -> Result<Self, String> {
-        let seed = parse_address(&config.initialization_seed).map_err(|e| e.to_string())?;
+        Self::seeded(&config.initialization_seed, config.scope)
+    }
+
+    pub(crate) fn seeded(initialization_seed: &str, scope: Scope) -> Result<Self, String> {
+        let seed = parse_address(initialization_seed).map_err(|e| e.to_string())?;
         Ok(Self {
             root: encode_weights(&generate_weights(seed)),
-            mask: Mask::new(config.scope),
+            mask: Mask::new(scope),
         })
     }
 

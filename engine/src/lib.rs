@@ -2,6 +2,7 @@
 
 mod address;
 pub mod babel;
+pub mod behavior;
 pub mod benchmark;
 pub mod evolution;
 mod export;

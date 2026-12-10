@@ -1,0 +1,12 @@
+//! Shared native and browser profiling, atlas and quality-diversity search.
+
+mod atlas;
+mod profile;
+mod search;
+
+pub use atlas::{
+    ARCHIVE_VERSION, Atlas, Cell, Group, Independent, Limits, Model, Origin, Quality, Stats, Work,
+    cell_index,
+};
+pub use profile::{Profile, VERSION as PROFILE_VERSION};
+pub use search::{Config, Method, Run};

@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use super::answer_metrics::{self, Answer, Observation, ProbeKind, Sensitivity};
 
 pub const DATASET_VERSION: &str = "frozen-core-byte-tasks-v1";
+pub const ATLAS_DATASET_VERSION: &str = "behavioral-atlas-byte-tasks-v1";
 pub const BANK_COUNT: u32 = 7;
 const KNOWN: &[u8; 4] = b"ABCD";
 const NEW: &[u8; 4] = b"WXYZ";
@@ -86,10 +87,19 @@ pub struct Bank {
     pub tasks: Vec<Task>,
     alphabet: &'static [u8; 4],
     probes: Vec<(ProbeKind, Vec<(usize, usize)>)>,
+    version: &'static str,
 }
 
 impl Suite {
     pub fn bank(self) -> Result<Bank, String> {
+        self.build_bank(false)
+    }
+
+    pub fn behavior_bank(self) -> Result<Bank, String> {
+        self.build_bank(true)
+    }
+
+    fn build_bank(self, atlas: bool) -> Result<Bank, String> {
         if !(2..=MAX_ROUNDS).contains(&self.rounds)
             || (self.split != Split::HeldOut && self.condition != Condition::Base)
         {
@@ -97,24 +107,26 @@ impl Suite {
                 "Use 2 to {MAX_ROUNDS} tags. Format changes belong in held-out tests."
             ));
         }
+        let new_symbols = if atlas { b"EFGH" } else { NEW };
         let incoming = match self.condition {
-            Condition::InputSymbols | Condition::BothSymbols => NEW,
+            Condition::InputSymbols | Condition::BothSymbols => new_symbols,
             _ => KNOWN,
         };
         let alphabet = match self.condition {
-            Condition::TargetCoding | Condition::BothSymbols => NEW,
+            Condition::TargetCoding | Condition::BothSymbols => new_symbols,
             _ => KNOWN,
         };
-        let (left, right) = if self.condition == Condition::Delimiters {
-            ('[', ']')
-        } else {
-            ('|', '=')
+        let (left, right) = match (self.condition, atlas) {
+            (Condition::Delimiters, true) => ('{', '}'),
+            (Condition::Delimiters, false) => ('[', ']'),
+            _ => ('|', '='),
         };
-        let prefix = match self.split {
-            Split::Discovery => '5',
-            Split::Validation => '6',
-            Split::HeldOut => '7',
+        let partition = match self.split {
+            Split::Discovery => 0,
+            Split::Validation => 1,
+            Split::HeldOut => 2,
         };
+        let prefix = char::from(if atlas { b"89a" } else { b"567" }[partition]);
         let mut draws = 0;
         let mut seen = BTreeSet::new();
         let mut tasks = Vec::new();
@@ -169,11 +181,28 @@ impl Suite {
                 }
             }
         }
+        let mut probes = local_probes(self.benchmark, self.rounds as usize);
+        if atlas {
+            if self.benchmark == Benchmark::Character {
+                probes[1].0 = ProbeKind::IrrelevantTag;
+            } else {
+                let per_tag = self.benchmark.prompts_per_round() as usize;
+                let pairs = (0..tasks.len() - per_tag)
+                    .map(|i| (i, i + per_tag))
+                    .collect();
+                probes.push((ProbeKind::IrrelevantTag, pairs));
+            }
+        }
         Ok(Bank {
             suite: self,
             tasks,
             alphabet,
-            probes: local_probes(self.benchmark, self.rounds as usize),
+            probes,
+            version: if atlas {
+                ATLAS_DATASET_VERSION
+            } else {
+                DATASET_VERSION
+            },
         })
     }
 }
@@ -259,9 +288,16 @@ impl Bank {
         mind: &BabelMind,
         cache: Option<&[[f32; EMBEDDING_DIM]]>,
     ) -> Evaluation {
+        self.summarize(mind.model_id(), self.observe_rows(mind, cache))
+    }
+
+    pub(crate) fn observe_rows(
+        &self,
+        mind: &BabelMind,
+        cache: Option<&[[f32; EMBEDDING_DIM]]>,
+    ) -> Vec<Observation> {
         let mut context = DecodeContext::new();
-        let observations = self
-            .tasks
+        self.tasks
             .iter()
             .enumerate()
             .map(|(i, task)| {
@@ -273,13 +309,11 @@ impl Bank {
                 };
                 answer_metrics::observe(&logits, self.alphabet, task.target.as_bytes()[0])
             })
-            .collect();
-        self.summarize(mind.model_id(), observations)
+            .collect()
     }
 
-    fn summarize(&self, id: &str, observations: Vec<Observation>) -> Evaluation {
-        let sensitivity: Vec<_> = self
-            .probes
+    pub(crate) fn probe_results(&self, observations: &[Observation]) -> Vec<Sensitivity> {
+        self.probes
             .iter()
             .map(|(kind, pairs)| {
                 answer_metrics::sensitivity(
@@ -289,7 +323,11 @@ impl Bank {
                         .map(|&(i, j)| (&observations[i], &observations[j])),
                 )
             })
-            .collect();
+            .collect()
+    }
+
+    fn summarize(&self, id: &str, observations: Vec<Observation>) -> Evaluation {
+        let sensitivity = self.probe_results(&observations);
         let n = observations.len() as f64;
         let mean = |project: fn(&Answer) -> f64| {
             observations.iter().map(|r| project(&r.answer)).sum::<f64>() / n
@@ -313,7 +351,7 @@ impl Bank {
             .collect();
         let mut profile = summarize(id, examples, self.tasks.len() as u32);
         profile.benchmark_version = answer_metrics::VERSION.into();
-        profile.generator_version = DATASET_VERSION.into();
+        profile.generator_version = self.version.into();
         profile.evidence = false;
         let metrics = Metrics {
             answer_mass: mean(Answer::answer_mass),
@@ -392,7 +430,7 @@ impl Bank {
     }
 }
 
-fn correct_rate(probe: &Sensitivity) -> f64 {
+pub(crate) fn correct_rate(probe: &Sensitivity) -> f64 {
     probe.correct as f64 / probe.pairs as f64
 }
 
@@ -471,6 +509,44 @@ pub fn assess(
     comparisons: u32,
     exploratory: bool,
 ) -> Result<Assessment, String> {
+    assess_banks(
+        mind,
+        benchmark,
+        seed,
+        rounds,
+        comparisons,
+        exploratory,
+        Suite::bank,
+    )
+}
+
+pub fn assess_behavior(
+    mind: &BabelMind,
+    benchmark: Benchmark,
+    seed: u32,
+    rounds: u32,
+    comparisons: u32,
+) -> Result<Assessment, String> {
+    assess_banks(
+        mind,
+        benchmark,
+        seed,
+        rounds,
+        comparisons,
+        false,
+        Suite::behavior_bank,
+    )
+}
+
+fn assess_banks(
+    mind: &BabelMind,
+    benchmark: Benchmark,
+    seed: u32,
+    rounds: u32,
+    comparisons: u32,
+    exploratory: bool,
+    build_bank: fn(Suite) -> Result<Bank, String>,
+) -> Result<Assessment, String> {
     if comparisons < BANK_COUNT {
         return Err("Count every validation and held-out bank in the correction.".into());
     }
@@ -481,7 +557,7 @@ pub fn assess(
         seed,
         rounds,
     };
-    let validation = validation_suite.bank()?;
+    let validation = build_bank(validation_suite)?;
     let validation_report = Report::new(
         &validation,
         validation.evaluate(mind, None),
@@ -492,15 +568,14 @@ pub fn assess(
         split: Split::HeldOut,
         ..validation_suite
     };
-    let base_bank = base_suite.bank()?;
+    let base_bank = build_bank(base_suite)?;
     let base = base_bank.evaluate(mind, None);
     let mut shifted = Vec::new();
     for condition in Condition::HELD_OUT.into_iter().skip(1) {
-        let bank = Suite {
+        let bank = build_bank(Suite {
             condition,
             ..base_suite
-        }
-        .bank()?;
+        })?;
         let evaluation = bank.evaluate(mind, None);
         let probe = answer_metrics::sensitivity(
             condition.probe().unwrap(),
