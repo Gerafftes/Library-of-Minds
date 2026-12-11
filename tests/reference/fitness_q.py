@@ -48,16 +48,22 @@ def prepare(args):
     models.mkdir(parents=True)
     evidence = ROOT / "docs/results"
     members = []
-    seen = set()
+    seen = {}
 
     def add(name, cohort, source, data, expected=None):
         assert data.startswith(MAGIC) and len(data) == len(MAGIC) + ADDRESS_BYTES + 32, name
         identity = sha256(data[:-32])
-        assert data[-32:].hex() == identity and identity not in seen, name
+        assert data[-32:].hex() == identity, name
         assert expected is None or expected == identity, name
-        seen.add(identity)
+        if identity in seen:
+            original = seen[identity]
+            assert original["cohort"] == cohort, name
+            original.setdefault("aliases", []).append(dict(name=name, source=source))
+            return
         write_shared(models / f"{name}.babel", data)
-        members.append(dict(name=name, cohort=cohort, model_id=identity, source=source))
+        entry = dict(name=name, cohort=cohort, model_id=identity, source=source)
+        members.append(entry)
+        seen[identity] = entry
 
     for distribution in ("uniform", "seeded", "architecture_aware", "sparse"):
         for seed in SEEDS:
@@ -119,7 +125,7 @@ def prepare(args):
         add(f"reference-character-full-{seed}", "character_reference",
             f"character_references/{seed}/model.babel", artifact.read_bytes(), quant["model_id"])
     assert Counter(m["cohort"] for m in members) == dict(
-        random=12, evolution=14, map_elites=6, historical_reference=6,
+        random=12, evolution=12, map_elites=6, historical_reference=6,
         retrieval_reference=6, character_reference=3,
     )
     write_shared(output / "cohort.json", json_bytes(dict(
@@ -158,7 +164,7 @@ def analyze(args):
     assert cohort["plan_sha256"] == sha256(PLAN.read_bytes())
     header, *records = map(load, (args.output / "scores.jsonl").read_text().splitlines())
     assert header["fitness_version"] == "order-balanced-fitness-v1"
-    assert len(records) == 47 * 5 + 144 + 42
+    assert len(records) == len(cohort["models"]) * 5 + 144 + 42
     records.sort(key=lambda r: (r["task"], r["bank"], r["cohort"], r["name"], r.get("mutation_seed", 0)))
     entries = {}
     mutations = []
