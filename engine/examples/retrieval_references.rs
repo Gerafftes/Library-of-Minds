@@ -11,7 +11,7 @@ const TRAINING_SEED: u64 = 74_001;
 
 fn bank(name: &str) -> Result<Bank, Box<dyn Error>> {
     Ok(match name {
-        "training" => Bank::reference_training(TRAINING_SEED),
+        "training" => Bank::reference_training(Benchmark::Retrieval, TRAINING_SEED),
         "discovery" => Bank::discovery(Benchmark::Retrieval, preflight::DISCOVERY_SEED),
         "validation" => Bank::validation(Benchmark::Retrieval, preflight::VALIDATION_SEED),
         _ => return Err("Choose training, discovery or validation.".into()),

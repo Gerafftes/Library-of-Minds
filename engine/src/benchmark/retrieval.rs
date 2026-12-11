@@ -1,5 +1,6 @@
 //! Phase 7.4 byte tasks. The Phase 6 and 7.2–7.3 generators keep their original formats.
 
+pub mod fitness;
 pub mod preflight;
 
 use super::Split;
@@ -88,9 +89,9 @@ pub struct Bank {
 
 impl Bank {
     /// Supervised references use additional tags from the discovery format.
-    pub fn reference_training(seed: u64) -> Self {
+    pub fn reference_training(benchmark: Benchmark, seed: u64) -> Self {
         Self::build(
-            Benchmark::Retrieval,
+            benchmark,
             Split::Discovery,
             Condition::Base,
             &seed.to_le_bytes(),
@@ -118,6 +119,16 @@ impl Bank {
             benchmark,
             Split::Validation,
             Condition::Base,
+            &seed.to_le_bytes(),
+            preflight::TAGS,
+        )
+    }
+
+    pub fn character_position_probe(seed: u64) -> Self {
+        Self::build(
+            Benchmark::Character,
+            Split::Validation,
+            Condition::Order,
             &seed.to_le_bytes(),
             preflight::TAGS,
         )
