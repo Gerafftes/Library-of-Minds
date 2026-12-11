@@ -115,13 +115,20 @@ impl Bank {
     }
 
     pub fn validation(benchmark: Benchmark, seed: u64) -> Self {
-        Self::build(
+        Self::validation_prefix(benchmark, seed, preflight::TAGS).expect("full public bank")
+    }
+
+    pub fn validation_prefix(benchmark: Benchmark, seed: u64, tags: usize) -> Result<Self, String> {
+        if !(1..=preflight::TAGS).contains(&tags) {
+            return Err("Choose a nonempty prefix of the public validation bank.".into());
+        }
+        Ok(Self::build(
             benchmark,
             Split::Validation,
             Condition::Base,
             &seed.to_le_bytes(),
-            preflight::TAGS,
-        )
+            tags,
+        ))
     }
 
     pub fn character_position_probe(seed: u64) -> Self {

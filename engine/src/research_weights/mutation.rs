@@ -89,6 +89,15 @@ pub struct Change {
     pub after: i8,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct ProjectionAudit {
+    pub requested_q8_l1: f64,
+    pub rounded_sites: usize,
+    pub rounded_to_zero: usize,
+    pub clipped_sites: usize,
+    pub reflected_sites: usize,
+}
+
 struct MutationRng(u64);
 
 impl MutationRng {
@@ -121,6 +130,26 @@ pub(crate) fn try_mutate(
     config: &MutationConfig,
     seed: u64,
 ) -> Result<Option<(BabelAddress, Vec<Change>)>, String> {
+    Ok(draw_mutation(parent, config, seed)?.map(|(child, changes, _)| (child, changes)))
+}
+
+pub fn mutate_audited(
+    parent: &BabelAddress,
+    config: &MutationConfig,
+    seed: u64,
+) -> Result<(BabelAddress, Vec<Change>, ProjectionAudit), String> {
+    draw_mutation(parent, config, seed)?.ok_or_else(|| {
+        "No selected nonzero Q8 value can reach zero within the mutation strength.".into()
+    })
+}
+
+type MutationDraw = (BabelAddress, Vec<Change>, ProjectionAudit);
+
+fn draw_mutation(
+    parent: &BabelAddress,
+    config: &MutationConfig,
+    seed: u64,
+) -> Result<Option<MutationDraw>, String> {
     config.validate()?;
     let mut rng = MutationRng(seed);
     let mut selected: Vec<_> = tensor_catalog()
@@ -169,23 +198,28 @@ pub(crate) fn try_mutate(
 
     let mut child = parent.clone();
     let codes = child.as_mut_bytes();
+    let mut audit = ProjectionAudit::default();
     let changes = indices
         .into_iter()
         .map(|index| {
             let before = codes[index] as i8;
             let after = if config.method == MutationMethod::Sparsity {
+                audit.requested_q8_l1 += f64::from(before.unsigned_abs());
                 0
             } else {
                 let magnitude = 1 + rng.below(usize::from(config.strength)) as i16;
+                audit.requested_q8_l1 += f64::from(magnitude);
                 let delta = if rng.below(2) == 0 {
                     -magnitude
                 } else {
                     magnitude
                 };
-                let bounded = |delta: i16| (i16::from(before) + delta).clamp(-128, 127) as i8;
-                let next = bounded(delta);
+                let requested = i16::from(before) + delta;
+                let next = requested.clamp(-128, 127) as i8;
+                audit.clipped_sites += usize::from(i16::from(next) != requested);
                 if next == before {
-                    bounded(-delta)
+                    audit.reflected_sites += 1;
+                    (i16::from(before) - delta).clamp(-128, 127) as i8
                 } else {
                     next
                 }
@@ -198,7 +232,7 @@ pub(crate) fn try_mutate(
             }
         })
         .collect();
-    Ok(Some((child, changes)))
+    Ok(Some((child, changes, audit)))
 }
 
 // Floyd's sample without replacement uses space proportional to the requested edits.
