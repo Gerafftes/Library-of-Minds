@@ -134,7 +134,7 @@ def write_shared(path, data):
         path.write_bytes(data)
 
 
-def train_arm(path, task, seed, arm, inputs, labels, indices, context):
+def train_arm(path, task, seed, arm, inputs, labels, indices, context, *, experiment="phase-7.1"):
     model = create_model(seed)
     assert next(model.parameters()).dtype == torch.float32
     total = sum(p.numel() for p in model.parameters())
@@ -181,13 +181,13 @@ def train_arm(path, task, seed, arm, inputs, labels, indices, context):
     stage = {"untrained": "untrained", "no_core": "trained-no-core"}.get(arm, "trained")
     family = "baseline" if arm == "untrained" else {"copy": "character", "retrieve": "copy"}[task]
     path.mkdir(parents=True)
-    weight_hash = save_fp32(path / "model.safetensors", model, family, stage, experiment="phase-7.1",
+    weight_hash = save_fp32(path / "model.safetensors", model, family, stage, experiment=experiment,
                             task=task, variant=arm, initialization_seed=str(seed),
                             git_commit=context["git_commit"])
     assert (weight_hash != initial_hash) == bool(parameters)
     metadata = dict(context, task=task, variant=arm, stage=stage, initialization_seed=seed,
                     minibatch_seed=seed + 9000, optimizer="AdamW" if parameters else None,
-                    steps=STEPS if parameters else 0, batch_size=BATCH, learning_rate=LR,
+                    steps=len(indices) if parameters else 0, batch_size=indices.shape[1], learning_rate=LR,
                     adamw_defaults=dict(betas=[0.9, 0.999], eps=1e-8, weight_decay=0.01),
                     trainable_tensors=sorted(trainable), trainable_count=count, frozen_count=total-count,
                     frozen_before=before, frozen_after=after, seed_weight_hash=seed_hash,

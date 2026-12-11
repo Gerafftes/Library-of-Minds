@@ -87,6 +87,17 @@ pub struct Bank {
 }
 
 impl Bank {
+    /// Supervised references use additional tags from the discovery format.
+    pub fn reference_training(seed: u64) -> Self {
+        Self::build(
+            Benchmark::Retrieval,
+            Split::Discovery,
+            Condition::Base,
+            &seed.to_le_bytes(),
+            256,
+        )
+    }
+
     /// Two retrieval tags in both orders, with the same 96-call cost for each task.
     pub fn discovery(benchmark: Benchmark, seed: u64) -> Self {
         let tags = match benchmark {
