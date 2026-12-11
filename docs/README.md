@@ -26,3 +26,4 @@ Start with the [project README](../README.md) to try a model or run the browser 
 - [Phase 7.4 technical handoff](phase-7.4-handoff.md) records the research scope and acceptance criteria.
 - [Phase 7.4 benchmark and preflight](phase-7.4-benchmark.md) defines the order-balanced tasks, control results, statistical decisions and held-out commitments.
 - [Phase 7.4 trained retrieval references](phase-7.4-references.md) compares FP32 and canonical Q8 controls trained on both record orders.
+- [Phase 7.4 fitness analysis](phase-7.4-fitness.md) compares eight objective functions and records the Character Selection search objective.
