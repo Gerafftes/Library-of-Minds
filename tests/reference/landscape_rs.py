@@ -263,6 +263,27 @@ def grouped(rows, key):
     return {name: aggregate(data) for name, data in buckets.items()}
 
 
+def paired_regimes(rows):
+    pair_key = lambda r: (r["parent_id"], r["settings"]["seed"])
+    baseline = {pair_key(r): r for r in rows if r["settings"]["scope"] == "full_model"}
+    pairs = defaultdict(list)
+    for r in rows:
+        dims = r["settings"]
+        if dims["scope"] != "full_model" and dims.get("norm_matched", True):
+            reference = baseline[pair_key(r)]
+            assert dims["target_norm"] == reference["distance"]["tensor_normalized_rms"]
+            pairs["/".join(dims[k] for k in ("role", "scope", "mode"))].append((r, reference))
+    return {key: dict(
+        n=len(pair), raw_exact=distribution(r["delta_validation_raw_exact"] -
+                                            full["delta_validation_raw_exact"] for r, full in pair),
+        cell_change=signs((int(r["atlas_changed"]) - int(full["atlas_changed"])
+                           for r, full in pair), 0),
+        relative_distance=distribution(r["distance"]["tensor_normalized_rms"] /
+                                       full["distance"]["tensor_normalized_rms"]
+                                       for r, full in pair),
+    ) for key, pair in pairs.items()}
+
+
 def archive(work, output):
     paths = [work / p for p in ("cohort.json", "screen.jsonl", "selected.json", "main.jsonl")]
     for directory in ("models", "frozen_core_references"):
@@ -300,8 +321,10 @@ def analyze(args):
         for key in DISTANCES:
             x = [r[key] if key == "functional_distance" else r["distance"][key] for r in subset]
             correlations[group][key] = {
-                metric: correlation(x, [r[metric] for r in subset])
+                name: correlation(x, values)
                 for metric in ("delta_discovery_combined", "delta_validation_raw_exact")
+                for name, values in ((metric, [r[metric] for r in subset]),
+                                     ("abs_" + metric, [abs(r[metric]) for r in subset]))
             }
     summary = dict(
         header=screen_header, main_header=main_header, selection=selection,
@@ -319,6 +342,7 @@ def analyze(args):
         screen_gradient_free=grouped(gradient_free(screen), screen_key),
         confirmation=grouped(confirmation, lambda r: r["group"] + "/" + confirm_key(r)),
         confirmation_gradient_free=grouped(gradient_free(confirmation), confirm_key),
+        paired_mask_comparisons=paired_regimes(gradient_free(confirmation)),
         tensors=grouped(layers, lambda r: r["group"] + "/" + layer_key(r)),
         tensor_trained=grouped([r for r in layers if r["group"] in GROUPS[4:]], layer_key),
         tensor_untrained=grouped([r for r in layers if r["group"] == "untrained"], layer_key),
@@ -330,6 +354,8 @@ def analyze(args):
     for row in screen + main:
         flat.append({k: row[k] for k in ("phase", "parent", "parent_id", "group", "child_id",
                     "functional_distance", "discovery_flips", "atlas_changed", "inference_reused")}
+                    | {"atlas_from": roots[row["parent"]]["observation"]["atlas"]["cell"],
+                       "atlas_to": row["observation"]["atlas"]["cell"]}
                     | {k: v for k, v in row.items() if k.startswith("delta_")}
                     | row["distance"] | row["settings"] | (row["audit"] or {}))
     fields = list(dict.fromkeys(key for row in flat for key in row))

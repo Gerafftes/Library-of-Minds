@@ -28,6 +28,7 @@ def neighborhood_plot(output, groups, summary, rows):
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(10.8, 6.7), sharex=True, layout="constrained")
     fig.suptitle("Local fitness distributions by parent group", fontsize=16, fontweight="bold")
     values = [[r["delta_discovery_combined"] for r in rows if r["group"] == g] for g in groups]
+    top.axhspan(-1e-4, 1e-4, color="#e1e9ed", alpha=0.45, label="Practical neutral band")
     top.boxplot(values, tick_labels=[GROUP_LABELS[g] for g in groups], showfliers=False,
                 patch_artist=True, boxprops={"facecolor": "#c7e4ea", "edgecolor": "#214554"},
                 medianprops={"color": "#123c52", "linewidth": 2})
@@ -37,6 +38,7 @@ def neighborhood_plot(output, groups, summary, rows):
     top.axhline(0, color="#737b87", linewidth=0.8)
     top.set_yscale("symlog", linthresh=1e-4)
     top.set_ylabel("Δ Combined Fitness\n(symmetric log scale)")
+    top.legend(frameon=False, loc="upper right", fontsize=8)
     top.grid(axis="y", alpha=0.24)
 
     start = np.zeros(len(groups))
@@ -46,7 +48,7 @@ def neighborhood_plot(output, groups, summary, rows):
         bottom.bar(range(1, len(groups)+1), rates, bottom=start, color=color, label=label.capitalize(),
                    width=0.69)
         start += rates
-    bottom.set(ylim=(0, 100), ylabel="Share of edits (%)")
+    bottom.set(ylim=(0, 100), ylabel="Numerical sign of Δ (%)")
     bottom.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=3, frameon=False)
     bottom.grid(axis="y", alpha=0.24)
     save(fig, output / "neighborhood-distributions.png")
@@ -65,16 +67,23 @@ def scaling_plot(output, summary):
         top, bottom = axes[:, col]
         data = [summary["screen_gradient_free"][key(v)] for v in x]
         for field, name, color in [
-            ("any_output_change", "Greedy output changed", "#087082"),
+            ("any_output_change", "Any greedy byte changed", "#087082"),
             ("atlas_changes", "Atlas cell changed", "#ad5921"),
         ]:
             top.plot(x, [100 * d[field] / d["n"] for d in data], marker="o", label=name, color=color)
-        top.set(title=title, ylabel="Gradient-free edits (%)", ylim=(-3, 104))
-        top.legend(frameon=False, loc="upper left", fontsize=8)
-        for group, color in [("frozen_core", "#5842a4"), ("full_training", "#007d68")]:
-            bands = [summary["screen_by_scale"][f"{group}/{key(v)}"]["validation_final_exact"] for v in x]
-            bottom.plot(x, [100 * d["median"] for d in bands], marker="o", color=color,
-                        label=GROUP_LABELS[group].replace("\n", " "))
+        top.plot(x, [100 * d["distances"]["functional_distance"]["median"] for d in data],
+                 linestyle="--", marker=".", label="Median changed bytes", color="#6048a1")
+        top.set(title=title, ylabel="Probes or bytes (%)", ylim=(-3, 104))
+        top.legend(frameon=False, loc="center right", bbox_to_anchor=(0.98, 0.64), fontsize=8)
+        bands_by_group = {group: [summary["screen_by_scale"][f"{group}/{key(v)}"]["validation_final_exact"]
+                                  for v in x] for group in ("frozen_core", "full_training")}
+        identical = bands_by_group["frozen_core"] == bands_by_group["full_training"]
+        for group, bands in bands_by_group.items():
+            if identical and group == "full_training":
+                continue
+            color = "#5842a4" if group == "frozen_core" else "#007d68"
+            label = "Both trained cohorts" if identical else GROUP_LABELS[group].replace("\n", " ")
+            bottom.plot(x, [100 * d["median"] for d in bands], marker="o", color=color, label=label)
             bottom.fill_between(x, [100*d["q1"] for d in bands], [100*d["q3"] for d in bands],
                                 color=color, alpha=0.15)
         bottom.set(xlabel=xlabel, ylabel="Trained validation raw exact (%)", ylim=(0, 103))
@@ -82,6 +91,7 @@ def scaling_plot(output, summary):
         for axis in (top, bottom):
             axis.set_xscale("log")
             axis.set_xticks(x, [f"{v:,}" for v in x])
+            axis.tick_params(axis="x", labelsize=9)
             axis.grid(alpha=0.23)
     save(fig, output / "mutation-scaling.png")
 
