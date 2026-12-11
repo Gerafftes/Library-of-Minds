@@ -1,8 +1,11 @@
+import type { AtlasGroup, AtlasMethod, AtlasSuite } from './atlas-types'
+
 export interface SavedRun {
   id: string
   title: string
   bytes: number
-  kind?: 'lineage'
+  kind?: 'lineage' | 'atlas'
+  atlas?: { group: AtlasGroup; benchmark: AtlasSuite['benchmark']; method?: AtlasMethod }
   imported: boolean
   text: string
 }

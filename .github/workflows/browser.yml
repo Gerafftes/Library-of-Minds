@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -55,6 +55,7 @@ jobs:
           node tests/wasm-research-weights-parity.mjs
           node tests/wasm-guided-parity.mjs "$RUNNER_TEMP/phase6-reference"
           cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example frozen_core_search_study -- parity | node tests/wasm-frozen-core-search-parity.mjs
+          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example behavioral_atlas_study -- parity | node tests/wasm-behavioral-atlas-parity.mjs
       - name: Build and test the website
         working-directory: web
         run: |

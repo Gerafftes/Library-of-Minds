@@ -30,6 +30,8 @@ Try another sum with the same model. One correct byte is weak evidence of arithm
 - **Search** looks for a reply in either model space. Find exact matches or rank models by how likely they make your target. Share saved runs as JSON. [Search guide](docs/search-engine.md)
 - **Research Lab** tests eight families of byte-level tasks. Change a few weights and compare the results. Run random search, structured sampling, hill climbing or evolution on the same tasks. [Benchmark guide](docs/intelligence-benchmark.md)
 
+The **Behavioral Atlas** maps greedy diversity and correct input reactions, with paired searches using Random Search, Standard Evolution and MAP-Elites. [Phase 7.3 methods and results](docs/quality-diversity.md)
+
 We tested character repetition on fresh prompts and symbols. Thirty selections produced 29 distinct winners. Each scored **0 out of 64** on the held-out tasks. [Results and experiment archives](docs/research-methodology.md)
 
 ## Run the browser app locally

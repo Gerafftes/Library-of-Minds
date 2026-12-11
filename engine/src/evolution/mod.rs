@@ -249,13 +249,13 @@ pub struct GuidedWork {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn now_micros() -> u64 {
+pub(crate) fn now_micros() -> u64 {
     thread_local! { static START: std::time::Instant = std::time::Instant::now(); }
     START.with(|clock| clock.elapsed().as_micros() as u64)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn now_micros() -> u64 {
+pub(crate) fn now_micros() -> u64 {
     #[wasm_bindgen::prelude::wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = performance, js_name = now)]

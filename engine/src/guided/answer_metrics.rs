@@ -84,6 +84,7 @@ pub enum ProbeKind {
     Query,
     RelevantValue,
     IrrelevantValue,
+    IrrelevantTag,
     RecordOrder,
     Delimiters,
     Symbols,

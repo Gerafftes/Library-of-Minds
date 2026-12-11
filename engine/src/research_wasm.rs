@@ -318,3 +318,86 @@ pub fn research_intervention(bytes: &[u8], donor: &[u8], config: &str) -> Result
 pub fn research_tensor_scope(scope: &str) -> Result<String, JsError> {
     json(&crate::guided::sensitivity::tensor_names(scope).map_err(error)?)
 }
+
+#[wasm_bindgen]
+pub struct WasmBehaviorRun(crate::behavior::Run);
+
+#[wasm_bindgen]
+impl WasmBehaviorRun {
+    #[wasm_bindgen(constructor)]
+    pub fn new(suite: &str, config: &str, budget: u32, limits: &str) -> Result<Self, JsError> {
+        crate::behavior::Run::search(parse(suite)?, parse(config)?, budget, parse(limits)?)
+            .map(Self)
+            .map_err(error)
+    }
+
+    pub fn mapping(
+        suite: &str,
+        group: &str,
+        title: &str,
+        budget: u32,
+        limits: &str,
+    ) -> Result<Self, JsError> {
+        crate::behavior::Run::mapping(
+            parse(suite)?,
+            parse(group)?,
+            title.into(),
+            budget,
+            parse(limits)?,
+        )
+        .map(Self)
+        .map_err(error)
+    }
+
+    pub fn restore(archive: &str) -> Result<Self, JsError> {
+        crate::behavior::Run::import(archive)
+            .map(Self)
+            .map_err(error)
+    }
+
+    pub fn add_model(&mut self, bytes: &[u8], name: &str) -> Result<(), JsError> {
+        let address = BabelAddress::from_bytes(bytes)?;
+        let source = crate::behavior::Origin::Imported {
+            source: "Local Q8 file".into(),
+            name: name.into(),
+        };
+        self.0.add(address, source).map_err(error)
+    }
+
+    pub fn step(&mut self) -> Result<bool, JsError> {
+        self.0.step().map_err(error)
+    }
+
+    pub fn view(&self) -> Result<String, JsError> {
+        self.0.view().map_err(error)
+    }
+
+    pub fn checkpoint(&self) -> Result<String, JsError> {
+        self.0.export().map_err(error)
+    }
+
+    pub fn address(&self, id: &str) -> Result<Vec<u8>, JsError> {
+        self.0
+            .atlas()
+            .model(id)
+            .map(|model| model.address.as_bytes().to_vec())
+            .ok_or_else(|| error("Model address is absent from the archive.".into()))
+    }
+
+    pub fn inspect(&self, id: &str) -> Result<String, JsError> {
+        let model = self
+            .0
+            .atlas()
+            .model(id)
+            .ok_or_else(|| error("Model is absent from the archive.".into()))?;
+        json(&serde_json::json!({
+            "id": id,
+            "profile": model.profile,
+            "origin": model.origin,
+            "ordinal": model.ordinal,
+            "independent": model.independent,
+            "validated": model.independent.as_ref().is_some_and(crate::behavior::Independent::validated),
+            "tasks": self.0.bank().tasks.iter().map(|task| [&task.prompt, &task.target]).collect::<Vec<_>>(),
+        }))
+    }
+}
