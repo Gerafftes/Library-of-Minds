@@ -1,0 +1,104 @@
+{
+  "dataset_version": "order-balanced-byte-tasks-v1",
+  "format": "sha256-compact-serde-json-v1",
+  "banks": [
+    {
+      "benchmark": "character",
+      "condition": "base",
+      "tags": 1024,
+      "rows": 4096,
+      "sha256": "21c8cb31b36dd5496c12c2642182602faa44013c05522155b9121ba14d2227a9"
+    },
+    {
+      "benchmark": "character",
+      "condition": "wording",
+      "tags": 1024,
+      "rows": 4096,
+      "sha256": "ecad889a829cc16de67724deb9030d2298b7812effedaee52a722967e3f00858"
+    },
+    {
+      "benchmark": "character",
+      "condition": "delimiters",
+      "tags": 1024,
+      "rows": 4096,
+      "sha256": "e729555482f83fbce29348d7b25e1af223f91a20022668d7bb92f414c476208d"
+    },
+    {
+      "benchmark": "character",
+      "condition": "order",
+      "tags": 1024,
+      "rows": 4096,
+      "sha256": "8d3f7d5995c83376c28d441de34032b46ec33f54062a796fe80e7d1da3311507"
+    },
+    {
+      "benchmark": "character",
+      "condition": "input_symbols",
+      "tags": 1024,
+      "rows": 4096,
+      "sha256": "4d85f3b850fc1ce20a3d09210a99215e0bae6c40c9bbaff290b7bd7aa8a74d1f"
+    },
+    {
+      "benchmark": "character",
+      "condition": "target_coding",
+      "tags": 1024,
+      "rows": 4096,
+      "sha256": "2986733a43d3324d9a5fbf7c37555f50f5067717800c8819d45de1d3bdb37735"
+    },
+    {
+      "benchmark": "character",
+      "condition": "both_symbols",
+      "tags": 1024,
+      "rows": 4096,
+      "sha256": "18087b9f4c2d3a4b4ad4cf348a5b8b52e3e9bdf8f7cf6259aad321b474302091"
+    },
+    {
+      "benchmark": "retrieval",
+      "condition": "base",
+      "tags": 1024,
+      "rows": 49152,
+      "sha256": "6b86ca0b89abb8fd1e0bcaced21d964e83ed348bb67969cd4d994b9b0235d89c"
+    },
+    {
+      "benchmark": "retrieval",
+      "condition": "wording",
+      "tags": 1024,
+      "rows": 49152,
+      "sha256": "0ba6da3c4b4dd548b799ce1a07a8072c2f239905a24ffcf5bc3b9cd0e6f014b2"
+    },
+    {
+      "benchmark": "retrieval",
+      "condition": "delimiters",
+      "tags": 1024,
+      "rows": 49152,
+      "sha256": "cfde8116419106bb651451b2c5c239c67915e0b333354972261ab5d0ccf7995f"
+    },
+    {
+      "benchmark": "retrieval",
+      "condition": "order",
+      "tags": 1024,
+      "rows": 49152,
+      "sha256": "42154d894a440cabe0291c3aad02dd71192fbb357a8cab1dba14cd415354f4bc"
+    },
+    {
+      "benchmark": "retrieval",
+      "condition": "input_symbols",
+      "tags": 1024,
+      "rows": 49152,
+      "sha256": "db72cfe16b349479f7ce1e36715b3a1c5442c02aa9fa1e3826d6c8bacd504e3a"
+    },
+    {
+      "benchmark": "retrieval",
+      "condition": "target_coding",
+      "tags": 1024,
+      "rows": 49152,
+      "sha256": "5b3835b89966c72ba9e2124e914f714930acb4f2fae0b1a19fb53338cd05c696"
+    },
+    {
+      "benchmark": "retrieval",
+      "condition": "both_symbols",
+      "tags": 1024,
+      "rows": 49152,
+      "sha256": "2470fda9d5b9563fcb43da34beab6e6a204856dc3124b9e18436fbe5eee68409"
+    }
+  ]
+}

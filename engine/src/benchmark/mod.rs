@@ -1,5 +1,6 @@
 //! Versioned byte tasks, raw autoregressive answers, and independent-split controls.
 
+pub mod retrieval;
 mod tasks;
 pub mod v2;
 pub use tasks::{Family, GENERATOR_VERSION, MAX_ROUNDS, Split, Task, tasks};
