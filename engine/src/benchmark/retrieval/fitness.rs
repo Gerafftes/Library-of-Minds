@@ -1,10 +1,11 @@
 //! Versioned discovery objectives for the order-balanced byte tasks.
 
 use super::{Bank, Metrics, Row};
-use crate::VOCAB_SIZE;
-use crate::babel::BabelMind;
+use crate::babel::{BabelAddress, BabelMind};
 use crate::guided::answer_metrics;
-use crate::inference::DecodeContext;
+use crate::guided::parameter_mask::{Mask, Scope};
+use crate::inference::{DecodeContext, project_readout};
+use crate::{EMBEDDING_DIM, VOCAB_SIZE};
 use serde::Serialize;
 
 pub const VERSION: &str = "order-balanced-fitness-v1";
@@ -27,6 +28,46 @@ pub fn evaluate(bank: &Bank, mind: &BabelMind) -> (FitnessScores, Vec<u8>) {
         context.start(&row.prompt);
         context.logits(&mind.weights)
     })
+}
+
+/// Reuse the exact trunk computation on a fixed bank while changing the byte head.
+pub struct OutputOnlyEvaluator<'a> {
+    bank: &'a Bank,
+    anchor: BabelAddress,
+    mask: Mask,
+    inputs: Vec<[f32; EMBEDDING_DIM]>,
+}
+
+impl<'a> OutputOnlyEvaluator<'a> {
+    pub fn new(bank: &'a Bank, mind: &BabelMind) -> Self {
+        let mut context = DecodeContext::new();
+        let inputs = bank
+            .rows()
+            .map(|row| {
+                context.start(&row.prompt);
+                context.readout_input(&mind.weights)
+            })
+            .collect();
+        Self {
+            bank,
+            anchor: mind.address().clone(),
+            mask: Mask::new(Scope::OutputOnly),
+            inputs,
+        }
+    }
+
+    pub fn evaluate(&self, mind: &BabelMind) -> Result<(FitnessScores, Vec<u8>), String> {
+        if !self.mask.same_frozen(&self.anchor, mind.address()) {
+            return Err("Output-only fitness requires the original cached trunk.".into());
+        }
+        let mut inputs = self.inputs.iter();
+        Ok(score_logits(self.bank, |_| {
+            project_readout(
+                &mind.weights,
+                inputs.next().expect("one readout per bank row"),
+            )
+        }))
+    }
 }
 
 pub fn score_logits(
@@ -110,5 +151,20 @@ mod tests {
         assert_eq!(oracle.order_invariant_exact, Some(1.0));
         assert_eq!(oracle.correct_reaction_rate, 1.0);
         close(oracle.combined, 0.50 * target + 0.50);
+    }
+
+    #[test]
+    fn cached_readout_matches_uncached_fitness_and_checks_the_trunk() {
+        let bank = Bank::discovery(Benchmark::Character, 74101);
+        let root = BabelAddress::seeded(226, 0);
+        let other = BabelAddress::seeded(7, 0);
+        let head = Mask::new(Scope::OutputOnly).project(&root, other.clone());
+        let cache = OutputOnlyEvaluator::new(&bank, &BabelMind::new(root));
+        let model = BabelMind::new(head);
+        assert_eq!(
+            serde_json::to_value(cache.evaluate(&model).unwrap()).unwrap(),
+            serde_json::to_value(evaluate(&bank, &model)).unwrap(),
+        );
+        assert!(cache.evaluate(&BabelMind::new(other)).is_err());
     }
 }

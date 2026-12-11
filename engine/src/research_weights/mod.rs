@@ -16,7 +16,7 @@ pub use generation::{DISTRIBUTION_VERSION, Distribution, generate};
 pub(crate) use mutation::try_mutate;
 pub use mutation::{
     Change, MUTATION_VERSION, MutationConfig, MutationMethod, ProjectionAudit, mutate,
-    mutate_audited,
+    mutate_audited, mutate_subset,
 };
 pub use statistics::{
     LayerStatistics, TensorStatistics, WeightStatistics, WeightSummary, statistics,

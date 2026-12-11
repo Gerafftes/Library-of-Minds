@@ -145,6 +145,29 @@ pub fn mutate_audited(
 
 type MutationDraw = (BabelAddress, Vec<Change>, ProjectionAudit);
 
+/// Apply the same signed Q8 operator to an explicit, sorted subset of coordinates.
+pub fn mutate_subset(
+    parent: &BabelAddress,
+    positions: &[usize],
+    count: usize,
+    strength: u8,
+    seed: u64,
+) -> Result<(BabelAddress, Vec<Change>), String> {
+    if strength == 0
+        || !(1..=positions.len()).contains(&count)
+        || positions
+            .last()
+            .is_some_and(|&index| index >= ADDRESS_BYTES)
+        || positions.windows(2).any(|pair| pair[0] >= pair[1])
+    {
+        return Err("Use a nonempty ordered Q8 subset and a valid edit count and strength.".into());
+    }
+    let mut rng = MutationRng(seed);
+    let indices = sample_positions(positions.iter().copied(), positions.len(), count, &mut rng);
+    let (child, changes, _) = apply_draw(parent, indices, strength, false, &mut rng);
+    Ok((child, changes))
+}
+
 fn draw_mutation(
     parent: &BabelAddress,
     config: &MutationConfig,
@@ -196,6 +219,22 @@ fn draw_mutation(
         sample_positions(positions, scope, requested, &mut rng)
     };
 
+    Ok(Some(apply_draw(
+        parent,
+        indices,
+        config.strength,
+        config.method == MutationMethod::Sparsity,
+        &mut rng,
+    )))
+}
+
+fn apply_draw(
+    parent: &BabelAddress,
+    indices: Vec<usize>,
+    strength: u8,
+    sparsity: bool,
+    rng: &mut MutationRng,
+) -> MutationDraw {
     let mut child = parent.clone();
     let codes = child.as_mut_bytes();
     let mut audit = ProjectionAudit::default();
@@ -203,11 +242,11 @@ fn draw_mutation(
         .into_iter()
         .map(|index| {
             let before = codes[index] as i8;
-            let after = if config.method == MutationMethod::Sparsity {
+            let after = if sparsity {
                 audit.requested_q8_l1 += f64::from(before.unsigned_abs());
                 0
             } else {
-                let magnitude = 1 + rng.below(usize::from(config.strength)) as i16;
+                let magnitude = 1 + rng.below(usize::from(strength)) as i16;
                 audit.requested_q8_l1 += f64::from(magnitude);
                 let delta = if rng.below(2) == 0 {
                     -magnitude
@@ -232,7 +271,7 @@ fn draw_mutation(
             }
         })
         .collect();
-    Ok(Some((child, changes, audit)))
+    (child, changes, audit)
 }
 
 // Floyd's sample without replacement uses space proportional to the requested edits.
@@ -263,4 +302,28 @@ fn sample_positions(
             position
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn explicit_full_tensor_matches_named_mutation_and_rejects_bad_masks() {
+        let parent =
+            crate::research_weights::generate(crate::research_weights::Distribution::V1, 7);
+        let positions: Vec<_> = (ADDRESS_BYTES - 256..ADDRESS_BYTES).collect();
+        let config = MutationConfig {
+            rate: 1.0,
+            max_changes: 17,
+            tensors: vec!["byte_head.bias".into()],
+            ..MutationConfig::default()
+        };
+        assert_eq!(
+            mutate_subset(&parent, &positions, 17, 8, 226).unwrap(),
+            mutate(&parent, &config, 226).unwrap(),
+        );
+        assert!(mutate_subset(&parent, &[0, 0], 1, 8, 226).is_err());
+        assert!(mutate_subset(&parent, &[ADDRESS_BYTES], 1, 8, 226).is_err());
+    }
 }
