@@ -28,3 +28,4 @@ Start with the [project README](../README.md) to try a model or run the browser 
 - [Phase 7.4 trained retrieval references](phase-7.4-references.md) compares FP32 and canonical Q8 controls trained on both record orders.
 - [Phase 7.4 fitness analysis](phase-7.4-fitness.md) compares eight objective functions and records the Character Selection search objective.
 - [Phase 7.4 fitness landscape](phase-7.4-landscape.md) measures local Q8 neighborhoods, tensor interventions and mutation scales.
+- [Phase 7.4 reverse search and recovery](phase-7.4-recovery.md) records loss curves, matched search results and the frozen damaged addresses for later controls.

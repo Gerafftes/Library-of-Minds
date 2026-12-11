@@ -11,6 +11,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from fitness_q import verified_archive
 from generate_babel_reference import ADDRESS_BYTES, MAGIC
+from generate_weight_reference import below, draws, structured_address
+from model import create_model
 from train_frozen_core import ROOT, json_bytes, sha256, write_shared
 
 VERSION = "phase-7.4-recovery-t-v1"
@@ -159,14 +161,267 @@ def select(work):
     print("Frozen starts:", [(s["name"], s["enrollment_raw_exact"]) for s in starts], flush=True)
 
 
+def interval(values):
+    values = list(values)
+    q1, _, q3 = quantiles(values, n=4, method="inclusive")
+    return dict(min=min(values), q1=q1, median=median(values), q3=q3, max=max(values))
+
+
+def describe_damage(rows, threshold):
+    families = {}
+    for mechanism in ("independent", "chain"):
+        group = [r for r in rows if r["recipe"]["mechanism"] == mechanism]
+        stages = []
+        for dose in DOSES:
+            batch = [r for r in group if r["recipe"]["percent"] == dose]
+            assert len(batch) == 8
+            scores = [r["observation"]["raw_exact"] for r in batch]
+            stages.append(dict(
+                percent=dose, changed_codes=batch[0]["distance"]["hamming"], n=len(batch),
+                accuracy=interval(scores), below_threshold=sum(a < threshold for a in scores),
+                at_or_below_chance=sum(a <= 0.25 for a in scores),
+                tensor_normalized_rms=interval(r["distance"]["tensor_normalized_rms"] for r in batch),
+            ))
+        crossing_threshold = []
+        crossing_chance = []
+        for rep in range(8):
+            trajectory = [r for r in group if r["recipe"]["replicate"] == rep]
+            crossing_threshold.append(next((r["recipe"]["percent"] for r in trajectory
+                                            if r["observation"]["raw_exact"] < threshold), None))
+            crossing_chance.append(next((r["recipe"]["percent"] for r in trajectory
+                                         if r["observation"]["raw_exact"] <= 0.25), None))
+        families[mechanism] = dict(
+            stages=stages, first_below_threshold=crossing_threshold, first_at_or_below_chance=crossing_chance,
+        )
+    resets = {}
+    for scope in TENSORS:
+        batch = [r for r in rows if r["recipe"].get("scope") == scope]
+        scores = [r["observation"]["raw_exact"] for r in batch]
+        resets[scope] = dict(
+            replaced_sites=batch[0]["recipe"]["count"], changed_codes=interval(r["distance"]["hamming"] for r in batch),
+            accuracy=interval(scores), below_threshold=sum(a < threshold for a in scores),
+            at_or_below_chance=sum(a <= 0.25 for a in scores), n=len(scores),
+        )
+    return dict(families=families, resets=resets)
+
+
+def expected_rows(mask, seed, raw):
+    stream = draws(seed)
+    ranks = set()
+    for end in range(len(mask) - 17, len(mask)):
+        rank = below(stream, end + 1)
+        ranks.add(end if rank in ranks else rank)
+    changes = []
+    for rank in sorted(ranks):
+        i = mask[rank]
+        byte = raw[i]
+        before = byte if byte < 128 else byte - 256
+        magnitude = 1 + below(stream, 8)
+        step = magnitude if below(stream, 2) else -magnitude
+        after = max(-128, min(127, before + step))
+        if after == before:
+            after = max(-128, min(127, before - step))
+        changes.append(dict(index=i, before=before, after=after))
+    return changes
+
+
+def audit_recovery(work, starts):
+    header, *runs = jsonl(work / "recovery.jsonl")
+    assert header["type"] == "header" and header["starts_sha256"] == sha256((work / "starts.json").read_bytes())
+    assert (header["version"], header["provenance"], header["reference_id"]) == (
+        VERSION, "trained_reference_recovery", REFERENCE)
+    assert (header["discovery_rows"], header["validation_rows"], header["validation_seed"]) == (96, 512, 74626)
+    assert header["trunk_evaluations"] == 608
+    assert header["checkpoints"] == list(CHECKPOINTS) and header["methods"] == list(METHODS)
+    expected = {(s["name"], m) for s in starts["starts"] for m in METHODS}
+    assert {(r["start"], r["method"]) for r in runs} == expected and len(runs) == len(expected) == 32
+    names = {s["name"]: s for s in starts["starts"]}
+    mask = starts["mask_indices"]
+    editable = set(mask)
+    parameters = [(name, tuple(param.shape)) for name, param in create_model(0).named_parameters()]
+    samples = {}
+    warmstarts = {}
+    for run in runs:
+        start = names[run["start"]]
+        method = run["method"]
+        assert run["type"] == "run" and run["provenance"] == "trained_reference_recovery"
+        assert (start["model_id"], start["severity"], start["search_seed"]) == (
+            run["start_id"], run["severity"], run["search_seed"])
+        data = (work / start["address_file"]).read_bytes()
+        assert sha256(data) == start["address_sha256"]
+        damaged = q8(data, start["model_id"])
+        trace = run["trace"]
+        assert len(trace) == 250 and run["optimization_logits"] == 24000
+        assert run["validation_logits"] == len(CHECKPOINTS) * 512
+        assert warmstarts.setdefault(run["start"], trace[:8]) == trace[:8]
+        assert [p["candidates"] for p in run["curve"]] == list(CHECKPOINTS)
+        by_id = {}
+        scores = {}
+        population = []
+        cells = {}
+        best = start["model_id"]
+        for sequence, item in enumerate(trace):
+            identity, origin, cell = item["model_id"], item["origin"], item["cell"]
+            assert item["ordinal"] == sequence + 1 and 0 <= cell < 100 and 0 <= item["combined"] <= 1
+            seed = (start["search_seed"] + sequence * 0x9E3779B9) % 2**32
+            if sequence == 0:
+                assert origin["kind"] == "damaged" and identity == run["start_id"]
+                raw = damaged
+            elif sequence < 8 or method == "random_search":
+                assert origin == dict(kind="sample", seed=seed)
+                if seed not in samples:
+                    donor = structured_address("architecture_aware", seed, parameters)
+                    samples[seed] = bytes(donor[i] for i in mask)
+                projected = bytearray(damaged)
+                for i, byte in zip(mask, samples[seed], strict=True):
+                    projected[i] = byte
+                raw = bytes(projected)
+            else:
+                assert origin["kind"] == "mutation" and origin["seed"] == seed
+                if method == "hill_climbing":
+                    parent = best
+                else:
+                    pool = (population if method == "standard_evolution"
+                            else [cells[cell] for cell in sorted(cells)])
+                    key = ((start["search_seed"] << 32) | sequence) ^ 0x4D41502D5041524E
+                    stream = draws((key - 0x9E3779B97F4A7C15) % 2**64)
+                    parent = pool[below(stream, len(pool))]
+                assert origin["parent_id"] == parent
+                mutated = bytearray(by_id[parent])
+                assert origin["changes"] == expected_rows(mask, seed, mutated)
+                for change in origin["changes"]:
+                    assert change["index"] in editable
+                    mutated[change["index"]] = change["after"] % 256
+                raw = bytes(mutated)
+            assert sha256(MAGIC + raw) == identity
+            by_id[identity] = raw
+            scores[identity] = (-item["combined"], identity)
+            best = min((best, identity), key=scores.__getitem__)
+            cells[cell] = min((cells.get(cell, identity), identity), key=scores.__getitem__)
+            if method == "standard_evolution":
+                population = sorted(set(population + [identity]), key=scores.__getitem__)[:8]
+            assert item["incumbent_id"] == best and item["occupied_cells"] == len(cells)
+        for point in run["curve"]:
+            recorded = trace[point["candidates"] - 1]
+            assert point["model_id"] == recorded["incumbent_id"]
+            assert point["discovery_combined"] == -scores[point["model_id"]][0]
+            assert point["optimization_logits"] == point["candidates"] * 96
+            verify_observation(point["validation"], 512)
+        assert run["endpoint_id"] == best
+        endpoint = work / "endpoints" / run["endpoint_file"]
+        assert q8(endpoint.read_bytes(), best) == by_id[best]
+    return header, runs
+
+
+def describe_recovery(runs, reference_exact, threshold):
+    by_seed = []
+    curves = {}
+    for severity in SEVERITIES:
+        curves[severity] = {}
+        for method in METHODS:
+            group = [r for r in runs if (r["severity"], r["method"]) == (severity, method)]
+            assert len(group) == 4
+            for run in group:
+                start = run["curve"][0]["validation"]["raw_exact"]
+                assert start < reference_exact
+                for p in run["curve"]:
+                    exact = p["validation"]["raw_exact"]
+                    by_seed.append(dict(
+                        severity=severity, method=method, start=run["start"], start_id=run["start_id"],
+                        search_seed=run["search_seed"], model_id=p["model_id"], candidates=p["candidates"],
+                        optimization_logits=p["optimization_logits"], damaged_raw_exact=start,
+                        validation_raw_exact=exact, delta_raw_exact=exact-start,
+                        recovered_fraction=(exact-start)/(reference_exact-start), recovered=exact >= threshold,
+                        discovery_combined=p["discovery_combined"],
+                        occupied_cells=run["trace"][p["candidates"]-1]["occupied_cells"],
+                    ))
+            curves[severity][method] = []
+            for budget in CHECKPOINTS:
+                points = [p for p in by_seed if (p["severity"], p["method"], p["candidates"]) == (severity, method, budget)]
+                curves[severity][method].append(dict(
+                    candidates=budget, optimization_logits=96*budget, n=len(points),
+                    accuracy=interval(p["validation_raw_exact"] for p in points),
+                    recovered_fraction=interval(p["recovered_fraction"] for p in points),
+                    accuracy_gain=interval(p["delta_raw_exact"] for p in points),
+                    full_recoveries=sum(p["recovered"] for p in points),
+                ))
+    return curves, by_seed
+
+
+def write_csv(path, rows):
+    fields = list(dict.fromkeys(key for row in rows for key in row))
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def archive(work, output):
+    files = [work / f for f in ("reference.babel", "reference.json", "starts.json", "damage.jsonl", "recovery.jsonl")]
+    for directory in ("starts", "endpoints"):
+        files.extend((work / directory).glob("*.babel"))
+    assert len(files) == 5 + 8 + 32
+    name = output / "recovery-audit.zip"
+    with ZipFile(name, "w") as bundle:
+        for path in sorted(files):
+            member = ZipInfo(path.relative_to(work).as_posix())
+            member.external_attr = 0o100644 << 16
+            bundle.writestr(member, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=6)
+    with ZipFile(name) as bundle:
+        assert bundle.testzip() is None
+        assert set(bundle.namelist()) == {p.relative_to(work).as_posix() for p in files}
+    assets = sorted(p for p in output.iterdir() if p.is_file() and p.name != "SHA256SUMS")
+    (output / "SHA256SUMS").write_text("".join(f"{sha256(p.read_bytes())}  {p.name}\n" for p in assets))
+
+
+def analyze(work, output):
+    source = load(work / "reference.json")
+    starts = load(work / "starts.json")
+    assert source["plan_sha256"] == starts["plan_sha256"] == sha256(PLAN.read_bytes())
+    assert starts["damage_sha256"] == sha256((work / "damage.jsonl").read_bytes())
+    header, damage = damage_rows(work)
+    assert header["recovery_mask"] == starts["mask_indices"]
+    q8((work / "reference.babel").read_bytes(), REFERENCE)
+    recovery_header, runs = audit_recovery(work, starts)
+    threshold = header["retention_threshold"]
+    accuracy = header["recovery_baseline"]["raw_exact"]
+    curves, by_seed = describe_recovery(runs, accuracy, threshold)
+    summary = dict(
+        version=VERSION, reference=source, retention_threshold=threshold, recovery_reference_exact=accuracy,
+        damage=describe_damage(damage, threshold), curves=curves, recovery_header=recovery_header,
+        n_trials=len(runs), optimization_logits=sum(r["optimization_logits"] for r in runs),
+        validation_logits=sum(r["validation_logits"] for r in runs),
+    )
+    output.mkdir(parents=True, exist_ok=True)
+    write_shared(output / "summary.json", json_bytes(summary))
+    write_shared(output / "starts.json", (work / "starts.json").read_bytes())
+    write_csv(output / "recovery-by-seed.csv", by_seed)
+    write_csv(output / "damage-by-seed.csv", [
+        row["recipe"] | row["distance"] | dict(
+            model_id=row["model_id"], functional_distance=row["functional_distance"],
+            raw_exact=row["observation"]["raw_exact"], combined=row["observation"]["combined"],
+        ) for row in damage
+    ])
+    from recovery_t_plots import plot
+    plot(output, summary)
+    archive(work, output)
+    print(f"Verified {len(damage)} damage rows, {len(runs)} recovery trials and 8,000 proposal identities.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="command", required=True)
     for name in ("prepare", "select"):
         sub = subs.add_parser(name)
         sub.add_argument("work", type=Path)
+    report = subs.add_parser("analyze")
+    report.add_argument("work", type=Path)
+    report.add_argument("output", type=Path)
     args = parser.parse_args()
-    {"prepare": prepare, "select": select}[args.command](args.work)
+    if args.command == "analyze":
+        analyze(args.work, args.output)
+    else:
+        {"prepare": prepare, "select": select}[args.command](args.work)
 
 
 if __name__ == "__main__":
