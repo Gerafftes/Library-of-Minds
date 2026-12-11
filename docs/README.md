@@ -25,3 +25,4 @@ Start with the [project README](../README.md) to try a model or run the browser 
 - [Phase 7.4 methodology](phase-7.4-methodology.md) pins the Phase 7.3 baseline, reproduces an archived trial and documents which methods Phase 7.4 draws from the literature.
 - [Phase 7.4 technical handoff](phase-7.4-handoff.md) records the research scope and acceptance criteria.
 - [Phase 7.4 benchmark and preflight](phase-7.4-benchmark.md) defines the order-balanced tasks, control results, statistical decisions and held-out commitments.
+- [Phase 7.4 trained retrieval references](phase-7.4-references.md) compares FP32 and canonical Q8 controls trained on both record orders.
