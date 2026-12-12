@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from functools import cache
 import itertools
 import json
 from math import comb
@@ -16,14 +17,15 @@ from fitness_q import verified_archive
 from train_frozen_core import json_bytes, sha256, write_shared
 
 
-def intervals(values):
-    n = len(values)
-    sample = np.array(values)
+@cache
+def resamples(n):
     if n <= 6:
-        indices = np.array(list(itertools.product(range(n), repeat=n)))
-    else:
-        indices = np.random.default_rng(74698).integers(n, size=(50000, n))
-    replicas = sample[indices]
+        return np.array(list(itertools.product(range(n), repeat=n)))
+    return np.random.default_rng(74698).integers(n, size=(50000, n))
+
+
+def intervals(values):
+    replicas = np.array(values)[resamples(len(values))]
     return np.quantile(replicas.mean(axis=1), [0.025, 0.975]).tolist()
 
 
@@ -126,14 +128,15 @@ def public_summary(rows, rules):
         report.setdefault(task, {}).setdefault(scope, {}).setdefault(tier, {})[arm] = main
         for baseline in ("random", "standard"):
             before = groups[(task, scope, baseline, tier)]
-            gains = paired(before, entries, "primary")
-            coverage = paired(before, entries, "occupied")
-            aggregate = dict(primary=stats(gains, True), occupied=stats(coverage, True))
+            endpoints = ("primary", "occupied", "discovery_head_readouts", "discovery_transformer_token_steps",
+                         "search_active_seconds", "search_accounted_workspace_bytes", "unique_q8")
+            differences = {endpoint: paired(before, entries, endpoint) for endpoint in endpoints}
+            aggregate = {endpoint: stats(gains, True) for endpoint, gains in differences.items()}
             label = f"{task}/{scope}/{tier}/{arm}_vs_{baseline}"
             all_scores[label] = aggregate
-            for seed, value, cells in zip(SEEDS, gains, coverage, strict=True):
+            for i, seed in enumerate(SEEDS):
                 deltas.append(dict(benchmark=task, scope=scope, tier=tier, method=arm, baseline=baseline, seed=seed,
-                                   primary_gain=value, occupied_gain=cells))
+                                   **{f"{endpoint}_difference": gains[i] for endpoint, gains in differences.items()}))
     hypotheses, records = {}, []
     for task, (tier, _, _) in itertools.product(TASKS, CUTS):
         stage = hypotheses.setdefault(task, {}).setdefault(tier, {})
