@@ -30,3 +30,4 @@ Start with the [project README](../README.md) to try a model or run the browser 
 - [Phase 7.4 fitness landscape](phase-7.4-landscape.md) measures local Q8 neighborhoods, tensor interventions and mutation scales.
 - [Phase 7.4 reverse search and recovery](phase-7.4-recovery.md) records loss curves, matched search results and the frozen damaged addresses for later controls.
 - [Phase 7.4 FP32 evolution strategies](phase-7.4-es.md) records the versioned optimizer, simple controls and independent NumPy verification.
+- [Phase 7.4 transformer ES](phase-7.4-es-transformer.md) compares FP32 and Q8 modes, quantization effects and recovery at matched costs.
