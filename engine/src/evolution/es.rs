@@ -1,5 +1,7 @@
 //! FP32 evolution strategies on an immutable center with a budgeted workspace.
 
+pub mod transformer;
+
 use std::mem::size_of;
 use std::ops::Range;
 use std::thread;
@@ -353,6 +355,16 @@ impl Engine {
 
     /// Evaluate one complete population. The objective must be deterministic and read-only.
     pub fn step(&mut self, evaluate: impl Fn(&[f32]) -> f64 + Sync) -> Result<Report> {
+        self.step_with_projection(evaluate, |_, _| Ok(()))
+    }
+
+    /// Apply a projection to the proposed update before committing it to the center.
+    /// Equal rewards skip both the update and the projection.
+    pub fn step_with_projection(
+        &mut self,
+        evaluate: impl Fn(&[f32]) -> f64 + Sync,
+        project: impl FnOnce(&[f32], &mut [f32]) -> Result<()>,
+    ) -> Result<Report> {
         let seeds = self.seeds()?;
         let candidates = Candidates {
             center: &self.center,
@@ -375,7 +387,7 @@ impl Engine {
             if self.config.variant == Variant::RankBased {
                 centered_ranks(&self.evaluated, &mut self.ranks, &mut self.weights);
             }
-            self.update(seeds, &mut report)?;
+            self.update(seeds, &mut report, project)?;
             report.update = Update::Applied;
         }
         std::mem::swap(&mut self.rewards, &mut self.evaluated);
@@ -383,7 +395,12 @@ impl Engine {
         Ok(report)
     }
 
-    fn update(&mut self, seeds: Seeds, report: &mut Report) -> Result<()> {
+    fn update(
+        &mut self,
+        seeds: Seeds,
+        report: &mut Report,
+        project: impl FnOnce(&[f32], &mut [f32]) -> Result<()>,
+    ) -> Result<()> {
         self.accumulator.fill(0.0);
         for (index, &weight) in self.weights.iter().enumerate() {
             if weight == 0.0 {
@@ -401,7 +418,6 @@ impl Engine {
         let next = &mut self.candidates[0];
         next.copy_from_slice(&self.center);
         let scale = f64::from(self.config.learning_rate) / self.config.population as f64;
-        let mut change_squared = 0.0;
         for span in &self.spans {
             for i in span.range.clone() {
                 let before = f64::from(self.center[i]);
@@ -410,8 +426,31 @@ impl Engine {
                     return Err(format!("Non-finite ES update at coordinate {i}."));
                 }
                 next[i] = after;
-                change_squared += (f64::from(after) - before).powi(2);
             }
+        }
+        project(&self.center, next)?;
+        let unchanged = |range: Range<usize>| {
+            self.center[range.clone()]
+                .iter()
+                .zip(&next[range])
+                .all(|(&before, &after)| before.to_bits() == after.to_bits())
+        };
+        let mut change_squared = 0.0;
+        let mut offset = 0;
+        for span in &self.spans {
+            if !unchanged(offset..span.range.start) {
+                return Err("ES projection modified a frozen coordinate.".into());
+            }
+            for i in span.range.clone() {
+                if !next[i].is_finite() {
+                    return Err(format!("Non-finite ES projection at coordinate {i}."));
+                }
+                change_squared += (f64::from(next[i]) - f64::from(self.center[i])).powi(2);
+            }
+            offset = span.range.end;
+        }
+        if !unchanged(offset..next.len()) {
+            return Err("ES projection modified a frozen coordinate.".into());
         }
         std::mem::swap(&mut self.center, next);
         report.realized_update_l2 = libm::sqrt(change_squared);
