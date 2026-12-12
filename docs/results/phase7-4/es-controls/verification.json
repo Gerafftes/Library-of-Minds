@@ -1,0 +1,164 @@
+{
+  "header": {
+    "noise_version": "splitmix64-pcg64-standard-normal-fp32-v1",
+    "parameter_dtype": "f32",
+    "plan": "phase-7.4-es-controls-v1",
+    "plan_sha256": "87edc81653dfd5d71cea1e5ce3706bb717df6cb41c0e0512231bcdd2d75d03e4",
+    "reduction_dtype": "f64",
+    "type": "header"
+  },
+  "python_numpy_version": "2.5.5",
+  "all_controls_passed": true,
+  "controls": 30,
+  "control_steps": 3840,
+  "bit_identical_control_steps": 3840,
+  "bit_identical_candidate_fixtures": 10,
+  "fixture_steps": 10,
+  "zero_spread_skips": 5,
+  "control_evaluations": 122880,
+  "max_abs_reference_errors": {
+    "rewards": 8.881784197001252e-16,
+    "reward_mean": 1.3322676295501878e-15,
+    "reward_std": 1.1102230246251565e-16,
+    "step_center": 0,
+    "realized_update_l2": 1.3877787807814457e-17,
+    "candidate_coordinates": 0,
+    "control_metric": 4.440892098500626e-16,
+    "trajectory_center": 0
+  },
+  "workspace": {
+    "budget_underflow_rejection": "ES requires 1735936 bytes, above the 1735935-byte workspace budget.",
+    "center_sha256": "43a7ab426a0a33387cb57e3b94faae2f449b7bff942c319aecff910aa143c94a",
+    "config": {
+      "learning_rate": 0.25,
+      "memory_budget_bytes": 2097152,
+      "population": 128,
+      "seed": 226,
+      "sigma": 0.125,
+      "variant": {
+        "version": "es-basic-v1"
+      },
+      "workers": 1
+    },
+    "dimension": 108288,
+    "memory_bytes": 1735936,
+    "report": {
+      "evaluations": 128,
+      "iteration": 0,
+      "realized_update_l2": 7.286559537278324,
+      "replayed_directions": 128,
+      "reward_mean": 0.0014271353047661229,
+      "reward_std": 0.1302022409869988,
+      "update": "applied"
+    },
+    "type": "workspace"
+  },
+  "babel_masks": [
+    {
+      "config": {
+        "learning_rate": 0.25,
+        "memory_budget_bytes": 2097152,
+        "population": 16,
+        "seed": 226,
+        "sigma": 0.125,
+        "variant": {
+          "dimension": 108288,
+          "editable": [
+            {
+              "end": 108288,
+              "start": 0
+            }
+          ],
+          "version": "es-masked-v1"
+        },
+        "workers": 1
+      },
+      "editable_coordinates": 108288,
+      "frozen_changed": 0,
+      "memory_bytes": 1733264,
+      "report": {
+        "evaluations": 16,
+        "iteration": 0,
+        "realized_update_l2": 20.676199111061752,
+        "replayed_directions": 16,
+        "reward_mean": 0.02067499002441764,
+        "reward_std": 0.1450088912823338,
+        "update": "applied"
+      },
+      "scope": "full_model",
+      "type": "babel_mask"
+    },
+    {
+      "config": {
+        "learning_rate": 0.25,
+        "memory_budget_bytes": 2097152,
+        "population": 16,
+        "seed": 226,
+        "sigma": 0.125,
+        "variant": {
+          "dimension": 108288,
+          "editable": [
+            {
+              "end": 24576,
+              "start": 0
+            },
+            {
+              "end": 108288,
+              "start": 91648
+            }
+          ],
+          "version": "es-masked-v1"
+        },
+        "workers": 1
+      },
+      "editable_coordinates": 41216,
+      "frozen_changed": 0,
+      "memory_bytes": 1733304,
+      "report": {
+        "evaluations": 16,
+        "iteration": 0,
+        "realized_update_l2": 12.67454355718807,
+        "replayed_directions": 16,
+        "reward_mean": 0.02067499002441764,
+        "reward_std": 0.1450088912823338,
+        "update": "applied"
+      },
+      "scope": "frozen_core",
+      "type": "babel_mask"
+    },
+    {
+      "config": {
+        "learning_rate": 0.25,
+        "memory_budget_bytes": 2097152,
+        "population": 16,
+        "seed": 226,
+        "sigma": 0.125,
+        "variant": {
+          "dimension": 108288,
+          "editable": [
+            {
+              "end": 108288,
+              "start": 91648
+            }
+          ],
+          "version": "es-masked-v1"
+        },
+        "workers": 1
+      },
+      "editable_coordinates": 16640,
+      "frozen_changed": 0,
+      "memory_bytes": 1733264,
+      "report": {
+        "evaluations": 16,
+        "iteration": 0,
+        "realized_update_l2": 8.128604339679699,
+        "replayed_directions": 16,
+        "reward_mean": 0.02067499002441764,
+        "reward_std": 0.1450088912823338,
+        "update": "applied"
+      },
+      "scope": "output_only",
+      "type": "babel_mask"
+    }
+  ]
+}
