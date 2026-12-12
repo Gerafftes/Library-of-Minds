@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import numpy as np
 
-from atlas_x_audit import ARMS, CHECKS, LAYOUTS, LOGITS, N, SCOPES, SEEDS, TASKS
+from atlas_x_audit import ARMS, CHECKS, LAYOUTS, LOGITS, N, RATES, SCOPES, SEEDS, TASKS
 from atlas_x_audit import audit_history, cell, load, ranking, runs
 from train_frozen_core import ROOT, json_bytes, write_shared
 
@@ -131,10 +131,34 @@ def analyze_hypotheses(contrasts, alternate, rows, contributors, random_reaction
     return verdicts
 
 
+def selection(method, rows):
+    maps = method.startswith("map_")
+    mutations = {
+        "random": [],
+        "map_count": [(1.0, 108, 8)],
+        "map_strength": [(1.0, 17, 32)],
+    }
+    multi = [(0.60, 17, 8), (0.30, 108, 16), (0.10, 5414, 32)]
+    local = [(1.0, 17, 8)]
+    operators = mutations.get(method, multi if "multi" in method else local)
+    return dict(
+        name=method, parent_policy=("least_used_cell" if method == "map_balance" else "uniform_occupied_cells")
+        if maps else ("eight_best_unique" if method != "random" else None),
+        active_grid={"map_fine": "historical_20", "map_answer": "answer_10"}.get(method, "primary_10") if maps else None,
+        elite_rank="combined" if method == "map_combined" else "actual_then_log_target",
+        post_warmup_immigrants_percent=RATES.get(method, 0),
+        mutation_operators=[dict(probability=p, count=n, strength=s) for p, n, s in operators],
+        finalists=[dict(benchmark=r["benchmark"], scope=r["scope"], seed=r["seed"], id=r["discovery_winner"],
+                         archive_member=f'runs/{r["benchmark"]}-{r["scope"]}-{r["seed"]}/{method}.babel')
+                   for r in rows if r["method"] == method],
+    )
+
+
 def report(work, output, pack):
     history = audit_history(work)
     run_rows, atlas_rows, curve_rows, op_rows = [], [], [], []
     random_reaction = {t: Counter() for t in TASKS}
+    random_diversity = {t: Counter() for t in TASKS}
     for data, winner, verified in runs(work):
         context = dict(benchmark=data["benchmark"], scope=data["scope"], seed=data["initialization"], method=data["method"])
         trace = data["trace"]
@@ -162,7 +186,9 @@ def report(work, output, pack):
         atlas_rows.extend(dict(**context, **profile) for profile in atlases.values())
         curve_rows.extend(dict(**context, candidates=n, logits=n * LOGITS, occupied=trace[n-1]["occupied"]) for n in CHECKS)
         if context["method"] == "random":
-            random_reaction[context["benchmark"]].update(e["cell"] // 10 for e in trace if e["origin"]["operator"] == "immigrant")
+            independent = [e["cell"] for e in trace if e["origin"]["operator"] == "immigrant"]
+            random_reaction[context["benchmark"]].update(i // 10 for i in independent)
+            random_diversity[context["benchmark"]].update(i % 10 for i in independent)
     assert len(run_rows) == len(TASKS) * len(SCOPES) * len(SEEDS) * len(ARMS)
     methods = {}
     base = [r for r in run_rows if r["method"] == "map_original"]
@@ -202,6 +228,7 @@ def report(work, output, pack):
         best_map_elites=next(n for n in order if n.startswith("map_")),
         methods=methods, primary_contrasts=contrasts, random_minus_map_by_atlas=gaps,
         occupied_unions=unions, hypotheses=hypotheses, random_reaction_bin_counts=random_reaction,
+        random_diversity_bin_counts=random_diversity,
         logical_logits=sum(r["logical_logits"] for r in run_rows),
         physical_transformer_calls=sum(r["transformer_calls"] for r in run_rows) + setup,
         physical_transformer_prompt_bytes=sum(r["transformer_prompt_bytes"] for r in run_rows) + setup_bytes,
@@ -214,6 +241,11 @@ def report(work, output, pack):
                           ("coverage-curves", curve_rows), ("operators", op_rows)):
         write_rows(output / f"{name}.csv", records)
     write_shared(output / "summary.json", json_bytes(summary))
+    write_shared(output / "step-11-selection.json", json_bytes(dict(
+        selection="primary_cells_then_qd_then_discovery_combined",
+        overall=selection(summary["for_step_11"], run_rows),
+        map_elites=selection(summary["best_map_elites"], run_rows),
+    )))
     if pack:
         files = [work / "provenance.json", *sorted(work.glob("historical-*.json"))]
         files += sorted((work / "runs").glob("*/*"))

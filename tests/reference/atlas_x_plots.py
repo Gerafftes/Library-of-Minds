@@ -68,7 +68,7 @@ def sensitivity(summary, output):
             axis.text(offset[i] + counts[i] / 2, y[i], str(counts[i]),
                       color="white" if key != "ties" else "#192c3b", ha="center", va="center", fontweight="bold")
         offset += counts
-    axis.set(title="Identical proposals, different passive atlas definitions", xlabel="Paired runs")
+    axis.set(title="Paired ordering after re-binning each search trace", xlabel="Paired runs")
     axis.set_xticks([0, 3, 6, 9, 12])
     axis.set_yticks(y, [name for _, name in LAYOUT_NAMES])
     axis.invert_yaxis()
