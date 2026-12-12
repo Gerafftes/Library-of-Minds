@@ -135,6 +135,8 @@ def describe(rows):
 
 def pack(work, output):
     files = [work / name for name in ("banks.json", "cohort.json", "provenance.json")]
+    if (work / "replay.json").exists():
+        files.append(work / "replay.json")
     files.extend(sorted(work.glob("scout-*")))
     for name in ("activations", "inputs", "search"):
         files.extend(sorted((work / name).iterdir()))
@@ -144,6 +146,25 @@ def pack(work, output):
             archive.writestr(ZipInfo(member), path.read_bytes(), compress_type=ZIP_DEFLATED)
 
 
+def replay_digest(path):
+    if path.suffix == ".json":
+        row = load(path)
+        return sha256(json_bytes({k: v for k, v in row.items() if k not in ("seconds", "basis_seconds")}))
+    return sha256(path.read_bytes())
+
+
+def verify_replay(work, replay):
+    # Repeat all nine arms for the first seed, including validation and the shared draft.
+    seed = SEEDS[0]
+    paths = [f"scout-{seed}.{suffix}" for suffix in ("json", "f32le")]
+    paths += [f"search/{seed}-{kind}-{d}.{suffix}" for kind, d in ARM
+              for suffix in ("json", "f32le", "babel", "validation.json")]
+    digest = {name: replay_digest(work / name) for name in paths}
+    assert digest == {name: replay_digest(replay / name) for name in paths}
+    write_shared(work / "replay.json", json_bytes(dict(seed=seed, checksums_without_wall_time=digest)))
+    print(f"Replayed all nine arms for seed {seed}, including the Q8 exports.", flush=True)
+
+
 def main(work, output, archive):
     parameters = [(name, tuple(param.shape)) for name, param in create_model(0).named_parameters()]
     scales = np.concatenate([np.full(int(np.prod(shape)), scale_for(name), dtype=np.float32)
@@ -151,6 +172,10 @@ def main(work, output, archive):
     banks = load(work / "banks.json")
     discovery_bytes = sum(len(r["prompt"].encode()) for r in banks["discovery"])
     assert len(banks["discovery"]) == BANK and len(scales) == P
+    if (work / "replay.json").exists():
+        receipt = load(work / "replay.json")
+        for name, digest in receipt["checksums_without_wall_time"].items():
+            assert replay_digest(work / name) == digest
     rows, curves = [], []
     for seed in SEEDS:
         scouts = load(work / f"scout-{seed}.json")
@@ -208,5 +233,8 @@ if __name__ == "__main__":
     parser.add_argument("work", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--pack", action="store_true")
+    parser.add_argument("--replay", type=Path)
     options = parser.parse_args()
+    if options.replay is not None:
+        verify_replay(options.work, options.replay)
     main(options.work, options.output, options.pack)

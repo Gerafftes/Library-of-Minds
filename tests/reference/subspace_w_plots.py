@@ -52,8 +52,11 @@ def parameter_plot(output):
     fig, (left, right) = plt.subplots(1, 2, layout="constrained", figsize=(11.4, 4.2))
     dims = [16, 64, 256, 1024]
     full = groups["full"]["108288"]["raw_exact"]
-    left.axhline(100 * full["median"], color="#63717a", linestyle="--", label="Full space median")
-    left.axhline(25, color="#8f9498", linestyle=":", label="Balanced-answer reference")
+    if full["median"] == 0.25:
+        left.axhline(25, color="#63717a", linestyle="--", label="Full space and balanced-answer reference")
+    else:
+        left.axhline(100 * full["median"], color="#63717a", linestyle="--", label="Full space median")
+        left.axhline(25, color="#8f9498", linestyle=":", label="Balanced-answer reference")
     right.axhline(0, color="#63717a", linestyle="--", linewidth=1)
     positions = np.arange(len(dims))
     for i, (kind, label) in enumerate((("random", "Random basis"), ("discovery", "Discovery-fitted basis"))):
