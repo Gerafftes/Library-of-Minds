@@ -1,5 +1,7 @@
 use std::fmt;
 
+pub mod diagnostic;
+
 use crate::tokenizer::{Utf8Constraint, greedy};
 use crate::weights::{BLOCK_TENSORS, EMBEDDING_TENSORS, READOUT_START};
 use crate::{
