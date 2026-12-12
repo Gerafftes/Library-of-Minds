@@ -6,6 +6,8 @@ mod search;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod experiment;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod final_eval;
 
 pub use atlas::{
     ARCHIVE_VERSION, Atlas, Cell, Group, Independent, Limits, Model, Origin, Quality, Stats, Work,
