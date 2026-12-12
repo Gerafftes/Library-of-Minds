@@ -643,6 +643,42 @@ mod tests {
     }
 
     #[test]
+    fn projected_center_is_committed_atomically_and_respects_the_mask() {
+        let variant = Variant::Masked {
+            dimension: 2,
+            editable: std::iter::once(1..2).collect(),
+        };
+        let mut engine = Engine::new(config(variant), Box::new([-0.0, 0.5])).unwrap();
+        let rejected = engine.step_with_projection(
+            |w| f64::from(w[1]),
+            |_, next| {
+                next[0] = 0.0;
+                Ok(())
+            },
+        );
+        assert!(rejected.unwrap_err().contains("frozen coordinate"));
+        assert_eq!(bits(engine.center()), bits(&[-0.0, 0.5]));
+        assert_eq!(engine.completed(), 0);
+        assert_eq!(engine.rewards(), &[0.0; 16]);
+
+        let skipped = engine
+            .step_with_projection(|_| 7.0, |_, _| panic!("zero spread skips projection"))
+            .unwrap();
+        assert_eq!(skipped.update, Update::SkippedZeroSpread);
+        let accepted = engine
+            .step_with_projection(
+                |w| f64::from(w[1]),
+                |before, next| {
+                    next[1] = before[1] + 0.25;
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(accepted.realized_update_l2, 0.25);
+        assert_eq!(bits(engine.center()), bits(&[-0.0, 0.75]));
+    }
+
+    #[test]
     fn rank_ties_and_antithetic_seeds_have_exact_semantics() {
         let mut ranks = [0; 4];
         let mut weights = [0.0; 4];

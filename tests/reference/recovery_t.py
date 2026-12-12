@@ -225,7 +225,7 @@ def expected_rows(mask, seed, raw):
     return changes
 
 
-def audit_recovery(work, starts):
+def audit_recovery(work, starts, visit_incumbent=None):
     header, *runs = jsonl(work / "recovery.jsonl")
     assert header["type"] == "header" and header["starts_sha256"] == sha256((work / "starts.json").read_bytes())
     assert (header["version"], header["provenance"], header["reference_id"]) == (
@@ -301,6 +301,8 @@ def audit_recovery(work, starts):
             if method == "standard_evolution":
                 population = sorted(set(population + [identity]), key=scores.__getitem__)[:8]
             assert item["incumbent_id"] == best and item["occupied_cells"] == len(cells)
+            if visit_incumbent is not None:
+                visit_incumbent(run, item["ordinal"], best, by_id[best])
         for point in run["curve"]:
             recorded = trace[point["candidates"] - 1]
             assert point["model_id"] == recorded["incumbent_id"]

@@ -2,14 +2,13 @@
 
 import argparse
 from collections import Counter
-import csv
 import json
 from pathlib import Path
-from statistics import mean, median
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from statistics import mean
 
 from fitness_q import verified_archive
-from recovery_t import q8
+from recovery_t import q8, audit_recovery
+from generate_babel_reference import MAGIC
 from train_frozen_core import ROOT, json_bytes, sha256, write_shared
 
 VERSION = "phase-7.4-es-transformer-v1"
@@ -105,11 +104,7 @@ def audit_es(run):
     assert before == run["final_center_q8_id"]
 
 
-def select(work, stage):
-    source = load(work / "sources.json")
-    assert source["plan_sha256"] == sha256(PLAN.read_bytes())
-    audit = work / f"pilot-{stage}.jsonl"
-    runs = rows(audit)
+def pilot_selection(audit, stage, runs):
     total_roots = 2 if stage == "recovery" else 1
     assert len(runs) == total_roots * len(MODES) * len(RECIPES)
     groups = []
@@ -125,16 +120,51 @@ def select(work, stage):
         groups.append(dict(recipe_index=index, population=RECIPES[index][0],
                            raw_exact=mean(v["raw_exact"] for v in q8_dev), combined=mean(v["combined"] for v in q8_dev)))
     winner = min(groups,key=lambda g:(-g["raw_exact"], -g["combined"],g["population"],g["recipe_index"]))
-    write_shared(work/f"selected-{stage}.json",json_bytes(dict(
+    return dict(
         stage=stage,recipe_index=winner["recipe_index"],pilot_sha256=sha256(audit.read_bytes()),
-        development=groups)))
-    print(stage, winner, flush=True)
+        development=groups)
+
+
+def select(work, stage):
+    source = load(work / "sources.json")
+    assert source["plan_sha256"] == sha256(PLAN.read_bytes())
+    audit = work / f"pilot-{stage}.jsonl"
+    selection = pilot_selection(audit, stage, rows(audit))
+    write_shared(work / f"selected-{stage}.json", json_bytes(selection))
+    print(stage, selection["development"][selection["recipe_index"]], flush=True)
+
+
+def match_t(work):
+    recovery = rows(work / "main-recovery.jsonl")
+    costs = {tuple(p["evaluations"] for p in r["curve"]) for r in recovery}
+    assert len(costs) == 1 and len(recovery) == 24
+    requested = set(costs.pop())
+    directory = work / "t-checkpoints"
+    directory.mkdir(exist_ok=True)
+    archived = work / "experiment-t"
+    starts = load(archived / "starts.json")
+    matched = []
+
+    def retain(run, ordinal, identity, raw):
+        if ordinal in requested:
+            data = MAGIC + raw + bytes.fromhex(identity)
+            q8(data, identity)
+            write_shared(directory / f"{identity}.babel", data)
+            matched.append(dict(
+                start=run["start"], group=run["severity"], method=run["method"],
+                evaluations=ordinal, model_id=identity,
+            ))
+
+    _, original = audit_recovery(archived, starts, visit_incumbent=retain)
+    assert len(matched) == len(original) * len(requested)
+    write_shared(work / "t-matched.json", json_bytes(matched))
+    print(f"Replayed 32 Experiment T runs at costs {sorted(requested)}.", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("prepare", "select"):
+    for name in ("prepare", "select", "match-t"):
         command = sub.add_parser(name)
         command.add_argument("work", type=Path)
         if name == "select":
@@ -142,8 +172,10 @@ def main():
     args = parser.parse_args()
     if args.command == "prepare":
         prepare(args.work)
-    else:
+    elif args.command == "select":
         select(args.work,args.stage)
+    else:
+        match_t(args.work)
 
 
 if __name__ == "__main__":

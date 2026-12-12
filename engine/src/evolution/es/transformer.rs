@@ -292,6 +292,38 @@ mod tests {
     }
 
     #[test]
+    fn candidate_audit_distinguishes_rounded_away_and_clipped_away() {
+        let catalog = tensor_catalog();
+        let tensor = catalog
+            .iter()
+            .position(|info| info.name == "byte_head.weight")
+            .unwrap();
+        let start = catalog[tensor].start;
+        let step = scale(tensor, SPECS[tensor]);
+        let mut address = BabelAddress::zero();
+        address.as_mut_bytes()[start] = 127;
+        let center = decoded_center(&address);
+        let mut proposal = center.clone();
+        proposal[start] += 2.0 * step;
+        proposal[start + 1] += 0.25 * step;
+        proposal[start + 2] += 0.75 * step;
+        let mut projector =
+            Projector::new(&address, std::slice::from_ref(&(start..start + 3))).unwrap();
+        let reports = projector.project(&proposal, &center, &address).unwrap();
+        let report = &reports[tensor];
+        assert_eq!(report.coordinates, 3);
+        assert_eq!((report.fp_changed, report.q8_changed), (3, 1));
+        assert_eq!(
+            (report.rounded_away, report.clipped_away, report.clipped),
+            (1, 1, 1)
+        );
+        assert_eq!(
+            &projector.address().as_bytes()[start..start + 3],
+            &[127, 0, 1]
+        );
+    }
+
+    #[test]
     fn cached_and_full_forward_agree_for_nonquantized_heads() {
         let address = BabelAddress::seeded(226, 0);
         let bank = Bank::discovery(Benchmark::Character, 74101);

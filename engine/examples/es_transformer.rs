@@ -1,5 +1,8 @@
 //! Experiments U/V: paired native transformer runs across the three ES precision modes.
 
+#[path = "es_transformer/baselines.rs"]
+mod baselines;
+
 use mind_engine::PARAMETER_COUNT;
 use mind_engine::babel::BabelAddress;
 use mind_engine::benchmark::retrieval::{Bank, fitness, preflight};
@@ -650,6 +653,8 @@ fn main() -> Result<()> {
             phase == "pilot",
             workers.parse()?,
         ),
-        _ => Err("Use pilot or main STAGE WORK_DIRECTORY WORKERS.".into()),
+        [phase, work, workers] if phase == "baseline" => baselines::untrained(Path::new(work), workers.parse()?),
+        [phase, work] if phase == "match-recovery" => baselines::recovery(Path::new(work)),
+        _ => Err("Use pilot or main STAGE WORK_DIRECTORY WORKERS, baseline WORK_DIRECTORY WORKERS, or match-recovery WORK_DIRECTORY.".into()),
     }
 }
