@@ -33,3 +33,4 @@ Start with the [project README](../README.md) to try a model or run the browser 
 - [Phase 7.4 transformer ES](phase-7.4-es-transformer.md) compares FP32 and Q8 modes, quantization effects and recovery at matched costs.
 - [Phase 7.4 representations and subspace search](phase-7.4-subspace.md) measures hidden-state readouts and interventions and compares affine Q8 search with full-space search.
 - [Phase 7.4 MAP-Elites comparison](phase-7.4-atlas.md) tests mutation scale, newcomers and atlas definitions against matched search baselines.
+- [Phase 7.4 final comparison](phase-7.4-final.md) compares pilot-supported methods from untrained starts and records the frozen held-out assessment.
