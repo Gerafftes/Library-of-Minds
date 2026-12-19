@@ -5,7 +5,7 @@
   <a href="docs/browser-engine.md"><img src="https://img.shields.io/badge/engine-Rust%20%2F%20WebAssembly-86551d" alt="Rust and WebAssembly engine"></a>
 </p>
 
-<p align="center">Pick an address. Your browser uses it to build an untrained transformer. Run it twice with the same address, prompt and settings, and you get the same bytes. The Rust engine runs on your device through WebAssembly.</p>
+<p align="center">Pick an address to run a <strong>Generative Untrained Transformer (GUT)</strong> in your browser. The model generates one byte at a time. The same address, prompt and settings produce the same output. The Rust engine runs locally through WebAssembly.</p>
 
 <p align="center">
   <a href="https://gerafftes.github.io/Library-of-Minds/">Open the browser app</a> · <a href="https://youtu.be/ii8OUOQt9NQ">Watch the explainer video</a> · <a href="https://gerafftes.github.io/Library-of-Minds/#/info">Info &amp; FAQ</a>
