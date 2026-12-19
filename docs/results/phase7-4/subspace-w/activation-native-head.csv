@@ -1,0 +1,17 @@
+model,group,id,discovery_exact,validation_exact,position_exact
+random-architecture_aware-226,untrained,c7de335837014b711b77bebcead356494d2b542e5ad1dfcd76a5662a3ee5342b,0.0,0.0,0.0
+random-architecture_aware-7,untrained,611f28732e2d282a1493ac330965d0788d49f278cd3e3c2a08aabeea1c52c860,0.0,0.0,0.0
+random-architecture_aware-73,untrained,3191652e4c75b0a8cf33f9880508ec1317eee0f0ef35510ed55f3959bad9da23,0.0,0.00390625,0.0234375
+old-character-trained-output-only-226,output_only,804ad1dd89102c793a21f651633dcbebc387e5a9d62e4c8fa43aee16928ced85,0.3229166666666667,0.283203125,0.3359375
+old-character-trained-output-only-73,output_only,45bc06d2207ffc9d3fdbdcf2b03a5df569bd8dca55940c0e7f350b046c1f5e47,0.2708333333333333,0.2734375,0.25
+old-character-trained-frozen-core-226,frozen_core,ea296eff1f2ebf5b7d493dc19bf4dbf6af3f33e4626243983f921fa7dd31851e,0.2708333333333333,0.25,0.25
+old-character-trained-frozen-core-73,frozen_core,6e023cf7ee2ef4ed6284190cfe306c3230a1386eaa8b5ee5ac0d6bdcb14b8475,0.6458333333333334,0.611328125,0.703125
+reference-character-full-226,trained_full,cc18006de9f235626fb0d398284fb68d57bbe18cec005b3d598e631c4aa3e0d6,1.0,1.0,0.25
+reference-character-full-7,trained_full,83d147ece6e7de48410d48cd6669c7746ab6ac59d1d3fc227ab395b14e246f09,1.0,1.0,0.2578125
+reference-character-full-73,trained_full,eee86851554ab361913af01389e041961a56458865ac92ebf48514bdb33fd0cd,1.0,1.0,0.265625
+evo-character-frozen-absolute,evolution,010d388fe4fbc3fee19f77ec170e17822ff4988cceb201f2b77743006c5d5479,0.07291666666666667,0.125,0.0390625
+evo-character-frozen-relative,evolution,e6d1d7a105baca8ff76e6ecef1af3bc23d2cccb1d4df50a6b4722170ebdaf121,0.0625,0.119140625,0.0390625
+evo-character-frozen-combined,evolution,ace52435ca05e2e09c3d51222793c0b574400d38b55a6088db3bf56dc6b967f4,0.07291666666666667,0.033203125,0.03125
+untrained-untrained-226-projected_q8,es,9f5bd6c9d479e85cdb10d82306127c6028d26b8f1b2c12e8f641fbf4388b9325,0.25,0.25,0.25
+untrained-untrained-7-projected_q8,es,df47d92bc0b3537a93156d2acf99fd08e8239ea6c40dbe70bc49952519f5d3e1,0.25,0.25,0.25
+untrained-untrained-73-projected_q8,es,868cbeb41c32409ce52c47399b674837091f7395f2b11b0697dfc4866ea2ff97,0.25,0.25,0.25

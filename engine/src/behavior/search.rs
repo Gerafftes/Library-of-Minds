@@ -479,7 +479,7 @@ fn retained(atlas: &Atlas, population: &[String], id: &str) -> bool {
         || atlas.cells.values().any(|cell| cell.elite_id == id)
 }
 
-fn parent_index(seed: u32, sequence: u32, count: usize) -> usize {
+pub fn parent_index(seed: u32, sequence: u32, count: usize) -> usize {
     let count = count as u64;
     let threshold = count.wrapping_neg() % count;
     let mut draw = ((u64::from(seed) << 32) | u64::from(sequence)) ^ 0x4d41_502d_5041_524e;

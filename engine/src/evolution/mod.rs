@@ -1,5 +1,6 @@
 //! Candidate-at-a-time local searches. Selection can only access the discovery suite.
 mod archive;
+pub mod es;
 mod frozen;
 mod lineage;
 pub use archive::{Archive, Assessment, Origin, Record, Score};

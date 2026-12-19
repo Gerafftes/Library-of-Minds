@@ -22,6 +22,7 @@ mod wasm;
 pub use address::{AddressError, parse_address, random_address};
 pub use export::{CheckpointError, export_model, import_model};
 pub use inference::ContextError;
+pub use inference::diagnostic;
 pub use model::{
     BLOCKS, CONTEXT_LENGTH, EMBEDDING_DIM, FEEDFORWARD_DIM, HEADS, MatrixInfo, Mind,
     ModelStatistics, PARAMETER_COUNT, VOCAB_SIZE, WeightMatrix, create_model,

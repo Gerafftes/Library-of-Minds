@@ -104,6 +104,10 @@ impl Mask {
         }
     }
 
+    pub fn mutable_ranges(&self) -> &[Range<usize>] {
+        &self.mutable_ranges
+    }
+
     pub(crate) fn mutation_count(&self, mutation: &MutationConfig) -> usize {
         ((self.count as f64 * mutation.rate).round() as usize)
             .max(1)

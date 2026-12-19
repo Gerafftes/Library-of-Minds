@@ -6,6 +6,32 @@ use serde::{Deserialize, Serialize};
 
 pub const VERSION: &str = "behavior-profile-v1";
 
+fn greedy_entropy(frequencies: &[u32; VOCAB_SIZE], n: usize) -> f64 {
+    frequencies
+        .iter()
+        .filter(|&&count| count > 0)
+        .map(|&count| {
+            let p = f64::from(count) / n as f64;
+            -p * libm::log(p)
+        })
+        .sum()
+}
+
+fn normalized_entropy(entropy: f64, n: usize) -> f64 {
+    if n < 2 {
+        return 0.0;
+    }
+    (entropy / libm::log(n.min(VOCAB_SIZE) as f64)).clamp(0.0, 1.0)
+}
+
+pub fn greedy_output_diversity(outputs: &[u8]) -> f64 {
+    let mut frequencies = [0; VOCAB_SIZE];
+    for &byte in outputs {
+        frequencies[usize::from(byte)] += 1;
+    }
+    normalized_entropy(greedy_entropy(&frequencies, outputs.len()), outputs.len())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Label {
@@ -77,16 +103,8 @@ impl Profile {
             .enumerate()
             .max_by_key(|&(byte, count)| (count, std::cmp::Reverse(byte)))
             .unwrap();
-        let greedy_entropy = frequencies
-            .iter()
-            .filter(|&&count| count > 0)
-            .map(|&count| {
-                let p = f64::from(count) / n;
-                -p * libm::log(p)
-            })
-            .sum::<f64>();
-        let output_diversity =
-            (greedy_entropy / libm::log(rows.len().min(VOCAB_SIZE) as f64)).clamp(0.0, 1.0);
+        let greedy_entropy = greedy_entropy(&frequencies, rows.len());
+        let output_diversity = normalized_entropy(greedy_entropy, rows.len());
         let probes = bank.probe_results(rows);
         let correct_reaction_rate =
             probes.iter().map(correct_rate).sum::<f64>() / probes.len() as f64;

@@ -1,0 +1,55 @@
+{
+  "version": "phase-7.4-es-controls-v1",
+  "seeds": [226, 7, 73],
+  "population": 32,
+  "iterations": 128,
+  "sigma": 0.125,
+  "workers": 1,
+  "memory_budget_bytes": 2097152,
+  "coordinate_atol": 0.000002,
+  "reward_atol": 0.000000000002,
+  "variants": ["basic", "antithetic", "rank_based", "layer_scaled", "masked"],
+  "quadratic": {
+    "initial": [2.0, -2.5, 1.2, 0.9, -1.2, 1.4, -1.5, 0.75],
+    "target": [0.75, -1.0, 0.5, -0.25, 1.25, -0.75, 0.25, -0.5],
+    "learning_rate": 0.075,
+    "rank_learning_rate": 0.27,
+    "layer_scales": [{"count": 4, "scale": 0.75}, {"count": 4, "scale": 1.25}],
+    "final_mse_max": 0.005,
+    "final_fraction_of_initial_max": 0.01
+  },
+  "linear": {
+    "initial": [-0.5, 0.25, 0.0],
+    "pairs_per_split": 32,
+    "feature_layout": {
+      "tangent_shift_train": 0.0,
+      "tangent_shift_test": 0.0625,
+      "tangent_step": 0.125,
+      "margin_train_base": 0.75,
+      "margin_test_base": 0.5625,
+      "margin_step": 0.125,
+      "margin_cycle": 7,
+      "center_x": 0.125,
+      "center_y": -0.125,
+      "tangent_x": 0.5,
+      "signed_y": -0.75
+    },
+    "learning_rate": 0.10,
+    "rank_learning_rate": 0.35,
+    "layer_scales": [{"count": 2, "scale": 0.75}, {"count": 1, "scale": 1.25}],
+    "test_accuracy_min": 0.98,
+    "test_loss_max": 0.22
+  },
+  "fixture": {
+    "seed": 9007,
+    "completed_iterations": 3,
+    "center": [-0.625, 0.25, 1.0, -0.5],
+    "population": 16,
+    "sigma": 0.3125,
+    "learning_rate": 0.25,
+    "layer_scales": [{"count": 2, "scale": 0.5}, {"count": 2, "scale": 1.5}],
+    "bucket_scale": 4.0,
+    "constant_reward": 2.5
+  },
+  "masked_sentinels": [-0.0, 53.5]
+}

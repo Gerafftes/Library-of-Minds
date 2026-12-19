@@ -1,6 +1,7 @@
 //! Versioned Q8 sampling, signed mutation, and descriptive weight statistics.
 
 mod generation;
+pub mod landscape;
 mod mutation;
 mod statistics;
 
@@ -13,7 +14,10 @@ use crate::weights::{EMBEDDING_TENSORS, SPECS};
 
 pub use generation::{DISTRIBUTION_VERSION, Distribution, generate};
 pub(crate) use mutation::try_mutate;
-pub use mutation::{Change, MUTATION_VERSION, MutationConfig, MutationMethod, mutate};
+pub use mutation::{
+    Change, MUTATION_VERSION, MutationConfig, MutationMethod, ProjectionAudit, mutate,
+    mutate_audited, mutate_subset,
+};
 pub use statistics::{
     LayerStatistics, TensorStatistics, WeightStatistics, WeightSummary, statistics,
 };
