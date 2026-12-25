@@ -32,6 +32,8 @@ Try another sum with the same model. One correct byte is weak evidence of arithm
 
 The **Behavioral Atlas** maps greedy diversity and correct input reactions, with paired searches using Random Search, Standard Evolution and MAP-Elites. [Phase 7.3 methods and results](docs/quality-diversity.md)
 
+In **Phase 7.4**, none of 48 search finalists passed a held-out test bank. A fully trained Character Selection reference passed three of seven. [Why the searches stalled](docs/phase-7.4-report.md) · [Replay the comparison](docs/phase-7.4-reproduction.md)
+
 We tested character repetition on fresh prompts and symbols. Thirty selections produced 29 distinct winners. Each scored **0 out of 64** on the held-out tasks. [Results and experiment archives](docs/research-methodology.md)
 
 ## Run the browser app locally
