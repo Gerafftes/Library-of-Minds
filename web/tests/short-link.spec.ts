@@ -23,4 +23,5 @@ test('shares the selected public mind and study using ha.mr', async ({ page }) =
   const study = page.getByRole('link', { name: 'Published measurements and experiment archives' })
   await expect(study).toHaveAttribute('href', /^https:\/\/ha\.mr\/#/)
   expect((await study.getAttribute('href'))!.length).toBe(75)
+  await page.unrouteAll({ behavior: 'wait' })
 })
