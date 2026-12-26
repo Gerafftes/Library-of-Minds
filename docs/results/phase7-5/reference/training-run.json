@@ -1,0 +1,10 @@
+{
+  "seconds": 285.2717932090163,
+  "workers": 1,
+  "torch_threads": 2,
+  "torch": "2.15.0",
+  "numpy": "2.5.5",
+  "python": "3.14.5",
+  "machine": "arm64",
+  "engine_sha256": "8470ebd0d2d76f872a6b715db7451b45b0a592d56d4b2424e073c7cd41ebe61c"
+}
