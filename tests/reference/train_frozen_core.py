@@ -134,6 +134,18 @@ def write_shared(path, data):
         path.write_bytes(data)
 
 
+def train_steps(forward, optimizer, inputs, labels, indices):
+    losses = []
+    for update, batch in enumerate(torch.from_numpy(indices), start=1):
+        optimizer.zero_grad(set_to_none=True)
+        loss = F.cross_entropy(forward(inputs[batch])[:, -1], labels[batch])
+        loss.backward()
+        optimizer.step()
+        if update % 100 == 0:
+            losses.append([update, loss.detach().item()])
+    return losses
+
+
 def train_arm(path, task, seed, arm, inputs, labels, indices, context, *, experiment="phase-7.1"):
     model = create_model(seed)
     assert next(model.parameters()).dtype == torch.float32
@@ -167,13 +179,7 @@ def train_arm(path, task, seed, arm, inputs, labels, indices, context, *, experi
     if parameters:
         optimizer = torch.optim.AdamW(parameters, lr=LR)
         forward = forward_for(model.train(), arm)
-        for update, batch in enumerate(torch.from_numpy(indices), start=1):
-            optimizer.zero_grad(set_to_none=True)
-            loss = F.cross_entropy(forward(inputs[batch])[:, -1], labels[batch])
-            loss.backward()
-            optimizer.step()
-            if update % 100 == 0:
-                losses.append([update, loss.detach().item()])
+        losses = train_steps(forward, optimizer, inputs, labels, indices)
     seconds = time.perf_counter() - start if parameters else 0.0
     after = frozen_checksums(model)
     assert before == after, (task, seed, arm)

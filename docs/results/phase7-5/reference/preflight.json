@@ -1,0 +1,170 @@
+{
+  "public_preflight_sha256": "60c22553d96ee4959ce09b8ec5b7633cc8d271481afcc92580d7b28c1a618f44",
+  "controls": {
+    "discovery/fixed_position": {
+      "correct": 0,
+      "total": 24
+    },
+    "discovery/oracle": {
+      "correct": 24,
+      "total": 24
+    },
+    "validation/fixed_position": {
+      "correct": 0,
+      "total": 12288
+    },
+    "validation/oracle": {
+      "correct": 12288,
+      "total": 12288
+    }
+  },
+  "reference_archive_sha256": "94ccd359d5baa11c65929ea0dc35a1a16de24fdd8f0fff73dab419e41805c3fd",
+  "rescored_arrays": 96,
+  "validation_groups": 12288,
+  "trained_validation_hits": [
+    {
+      "seed": 226,
+      "arm": "output_only",
+      "fp32": 119,
+      "q8": 145
+    },
+    {
+      "seed": 226,
+      "arm": "frozen_core",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 226,
+      "arm": "full",
+      "fp32": 212,
+      "q8": 89
+    },
+    {
+      "seed": 7,
+      "arm": "output_only",
+      "fp32": 8,
+      "q8": 2
+    },
+    {
+      "seed": 7,
+      "arm": "frozen_core",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 7,
+      "arm": "full",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 73,
+      "arm": "output_only",
+      "fp32": 77,
+      "q8": 70
+    },
+    {
+      "seed": 73,
+      "arm": "frozen_core",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 73,
+      "arm": "full",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 733,
+      "arm": "output_only",
+      "fp32": 97,
+      "q8": 80
+    },
+    {
+      "seed": 733,
+      "arm": "frozen_core",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 733,
+      "arm": "full",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 7333,
+      "arm": "output_only",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 7333,
+      "arm": "frozen_core",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 7333,
+      "arm": "full",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 73333,
+      "arm": "output_only",
+      "fp32": 155,
+      "q8": 111
+    },
+    {
+      "seed": 73333,
+      "arm": "frozen_core",
+      "fp32": 0,
+      "q8": 0
+    },
+    {
+      "seed": 73333,
+      "arm": "full",
+      "fp32": 0,
+      "q8": 0
+    }
+  ],
+  "base_commit": "497e4991f4300650c659ed92827a89d6a3f84fd0",
+  "protocol_sha256": "57c9071ce005979f37d593325a8ccbcac13259a2b95125bbc245fec460fb29ea",
+  "fixture": {
+    "tests/fixtures/python-reference.json": "77472c3bf427b86c498ccb9c15c862449ac02856bbd778f87532c562d3346e8b",
+    "tests/reference/model.py": "bafbc1c97933123b7c9553806d35027ade7b8f72a91e305d787fe624f2dac543"
+  },
+  "pool_sha256": {
+    "character": "0f0781b16283e090ec476ec1be81be83d56e8b8ad8a55a98bb5726e3244cf7c4",
+    "retrieval": "591158497d09ee58d33879e5e5a8d0de47d8e3d8d106ec80894f45ca415288f8"
+  },
+  "prior_validation_seeds": [
+    74201,
+    74626,
+    74810,
+    74820,
+    74830,
+    74840,
+    74850,
+    74940,
+    74941,
+    74950,
+    74970,
+    74971
+  ],
+  "fresh": {
+    "character": {
+      "seed": 75201,
+      "tags": 1024,
+      "tag_ids_sha256": "b7b3704bcef644e9822105bc26680061e6aaad026510ff74859f0b1ffd39217a"
+    },
+    "retrieval": {
+      "seed": 75202,
+      "tags": 1024,
+      "tag_ids_sha256": "1868912b4dd33049947c4bba4bd7806b3a2e48e3f8374c1967b527f20001d256"
+    }
+  }
+}
