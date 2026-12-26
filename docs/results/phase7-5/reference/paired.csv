@@ -1,0 +1,13 @@
+seed,precision,selection_lost,selection_gained,retrieval_lower,retrieval_pass,selection_loss,retained,joint_pass,native_joint_pass,A_minus_B_retrieval,A_minus_B_selection
+226,fp32,2054,0,0.0,False,0.50146484375,False,False,,0.0,0.24853515625
+226,q8,4096,0,0.0,False,1.0,False,False,False,0.0,-0.25
+7,fp32,3072,0,0.0,False,0.75,False,False,,0.0,-0.003173828125
+7,q8,3072,0,0.0,False,0.75,False,False,False,0.0,-0.008056640625
+73,fp32,3072,0,0.0,False,0.75,False,False,,0.0,-0.5
+73,q8,3072,0,0.0,False,0.75,False,False,False,0.0,-0.25
+733,fp32,2048,0,0.0,False,0.5,False,False,,0.0,0.25
+733,q8,3072,0,0.0,False,0.75,False,False,False,0.0,0.0
+7333,fp32,1298,0,0.0,False,0.31689453125,False,False,,0.0,0.330322265625
+7333,q8,1398,0,0.0,False,0.34130859375,False,False,False,0.0,0.23193359375
+73333,fp32,1024,0,0.0,False,0.25,False,False,,0.0,-0.25
+73333,q8,1024,0,0.0,False,0.25,False,False,False,0.0,0.0
