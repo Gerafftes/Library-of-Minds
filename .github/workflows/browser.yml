@@ -14,6 +14,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  phase75:
+    name: Phase 7.5 reference
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify the reference files and prediction archive
+        working-directory: docs/results/phase7-5/reference
+        run: |
+          # Compare the full inventory so a missing checksum also fails the job.
+          git ls-files -z -- . ':!SHA256SUMS' | xargs -0 sha256sum -- | diff -u SHA256SUMS -
+          unzip -tq assessment.zip
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: tests/reference/requirements.txt
+      - name: Install the pinned CPU reference environment
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu -r tests/reference/requirements.txt
+      - name: Test the decision rules and replay the recorded predictions
+        run: |
+          python tests/reference/test_paired_reference.py
+          ref=docs/results/phase7-5/reference
+          replay="$RUNNER_TEMP/phase75-replay"
+          python tests/reference/paired_reference_report.py "$ref" "$replay"
+          for name in by-seed.csv by-query-order.csv paired.csv summary.json; do
+            cmp "$ref/$name" "$replay/$name"
+          done
+
   build:
     runs-on: ubuntu-24.04
     steps:
@@ -70,7 +98,7 @@ jobs:
           path: web/dist
 
   deploy:
-    needs: build
+    needs: [build, phase75]
     if: github.ref == 'refs/heads/main' && github.event.repository.has_pages
     runs-on: ubuntu-latest
     permissions:

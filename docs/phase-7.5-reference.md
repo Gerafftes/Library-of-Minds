@@ -89,11 +89,14 @@ Run the commands from the repository root in a full Git clone with the `phase-7.
 
 The [checksums](results/phase7-5/reference/SHA256SUMS) cover the inputs, checkpoints and outputs. The [assessment ZIP](results/phase7-5/reference/assessment.zip) contains both public banks, controls, 72 arrays of predicted bytes and their scoring and parity records. Each array follows the bank's tag and row order. The [replay](../tests/reference/paired_reference_report.py) groups the raw hits again and checks the decisions without training or model inference.
 
+The [Phase 7.5 reference job](../.github/workflows/browser.yml) checks the full file inventory and ZIP integrity, runs the three boundary tests and compares all three regenerated tables and the summary byte for byte before Pages deployment.
+
 ```bash
 set -euo pipefail
 ref=docs/results/phase7-5/reference
 work=$(mktemp -d)
 (cd "$ref" && shasum -a 256 -c SHA256SUMS)
+unzip -tq "$ref/assessment.zip"
 python tests/reference/test_paired_reference.py
 python tests/reference/paired_reference_report.py "$ref" "$work/replay"
 for name in by-seed.csv by-query-order.csv paired.csv summary.json; do
