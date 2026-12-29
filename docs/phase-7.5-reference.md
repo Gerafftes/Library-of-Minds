@@ -2,7 +2,7 @@
 
 **No jointly successful reference in six paired starts.** Every A model selected the marked byte correctly on all 4,096 fresh prompts before retrieval training, in FP32 and Q8. Afterwards, even the strongest A model retained only 75% accuracy. Neither A nor the retrieval-only comparator B solved a single complete retrieval group at any seed in either precision.
 
-**Decision.** The [two-stage prerequisite](phase-7.4-benchmark.md#method-decisions) for a curriculum search experiment remains unmet. The failure appears before quantization. Establish query-dependent responses with a supervised control before considering search. This experiment leaves the feasibility of other training procedures on the same architecture open.
+**Decision.** The [two-stage prerequisite](phase-7.4-benchmark.md#method-decisions) for the [proposed curriculum search](phase-7.5-curriculum-plan.md) remains unmet. The failure appears before quantization. Establish query-dependent responses with a supervised control before considering search. This experiment leaves the feasibility of other training procedures on the same architecture open.
 
 [Frozen protocol](phase-7.5-reference-plan.md) · [Control evidence](results/phase7-5/reference/preflight.json) · [Checkpoint manifest](results/phase7-5/reference/frozen-cohort.json) · [All scores](results/phase7-5/reference/by-seed.csv) · [Reproduction](#reproduce-the-experiment)
 
@@ -12,7 +12,7 @@ The study starts at [phase-7.4](https://github.com/Gerafftes/Library-of-Minds/tr
 
 The [preflight](results/phase7-5/reference/preflight.json) reproduced the [7.4 public report](results/phase7-4/preflight.json) byte for byte. The oracle solved 12,288/12,288 validation groups and the position rule solved 0/12,288. Rescoring all 96 archived prediction arrays matched the original metrics. Of the 18 trained checkpoints, none reached 95% in either precision. The best counts were 212/12,288 in FP32 and 145/12,288 in Q8. The historical hashes matched at all three available A-before checkpoints and all six B step-1,000 checks.
 
-| Event | Local Git evidence or receipt |
+| Event | Git evidence or receipt |
 | --- | --- |
 | Plan, code and tag reservations before training | `7bcebe1d507502936b8c90ac5e7607869b1da4b3` |
 | Assessment and analysis code | `372309072cd1e3f5b1cfe62d5bb239441fc3fb95` |
@@ -83,7 +83,7 @@ A second run from the six initializations reproduced the entire frozen manifest,
 
 ## Reproduce the experiment
 
-Use the repository root on the local `phase-7.5-reference` branch with its Git history. Use the [pinned Python environment](reference.md#regenerate-test-fixtures). The recorded run used Python 3.14.5, PyTorch 2.15.0, NumPy 2.5.5 and Rust 1.96.0 on macOS ARM64. Leave Python assertions enabled. Use a new directory for each run. These commands do not access the confidential Phase 7.4 banks.
+Run the commands from the repository root in a full Git clone with the `phase-7.4` tag. The [recorded revision](https://github.com/Gerafftes/Library-of-Minds/commit/030cdfd9915e3a09b709d5376ad7d5b7b3ff894f) includes the training and checkpoint commits that the scripts verify. Use the [pinned Python environment](reference.md#regenerate-test-fixtures). The recorded run used Python 3.14.5, PyTorch 2.15.0, NumPy 2.5.5 and Rust 1.96.0 on macOS ARM64. Leave Python assertions enabled. Use a new directory for each run. These commands do not access the confidential Phase 7.4 banks.
 
 ### Verify and replay the recorded predictions
 

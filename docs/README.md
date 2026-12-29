@@ -36,3 +36,4 @@ Start with the [project README](../README.md) to try a model or run the browser 
 - [Phase 7.4 MAP-Elites comparison](phase-7.4-atlas.md) tests mutation scale, newcomers and atlas definitions against matched search baselines.
 - [Phase 7.4 final comparison](phase-7.4-final.md) compares pilot-supported methods from untrained starts and records the frozen held-out assessment.
 - [Phase 7.5 supervised reference](phase-7.5-reference.md) pairs selection-first and direct retrieval training, with frozen FP32 and Q8 checkpoints and a replay of both tasks.
+- [Phase 7.5 curriculum search draft](phase-7.5-curriculum-plan.md) proposes a paired comparison at equal cost. The pilot is on hold because none of the six Q8 references passed both criteria.
