@@ -1,5 +1,19 @@
 import { expect, test } from '@playwright/test'
 
+test('opens model 226 from the guide and reproduces both one-byte answers', async ({ page }) => {
+  await page.goto('./#/info')
+  await page.getByRole('link', { name: 'Open model 226' }).click()
+  await expect(page.locator('#address')).toHaveValue('226')
+  await expect(page.locator('#run')).toBeEnabled()
+  await page.locator('#byte-limit').press('Home')
+  await page.locator('#valid-utf8').uncheck()
+  for (const [prompt, answer] of [['What is 2+2?', '4'], ['What is 2+1?', 'j']]) {
+    await page.locator('#prompt').fill(prompt)
+    await page.locator('#run').click()
+    await expect(page.locator('#decoded')).toHaveText(answer)
+  }
+})
+
 test('opens contextual help, answers a FAQ and returns to the selected mind', async ({ page }) => {
   await page.goto('./#/mind/v1/7')
   await expect(page.locator('#run')).toBeEnabled()

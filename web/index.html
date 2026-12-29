@@ -465,12 +465,14 @@
       <div id="research-view" hidden></div>
       <article id="info-view" class="library-guide" aria-labelledby="info-heading" hidden>
         <h2 id="info-heading" tabindex="-1">Info &amp; FAQ</h2>
-        <p>Each mind is a small, untrained transformer. To try one, open Explorer, enter an address and select <strong>Run Mind</strong>. Change the prompt to see what the same weights produce. <a href="#/info/faq">Jump to the FAQ</a>.</p>
+        <p>In this library, each book is a small transformer. The models share a design, but their weights vary. Explorer builds a <strong>Generative Untrained Transformer (GUT)</strong> from a number you choose. <a href="#/info/faq">Jump to the FAQ</a>.</p>
+        <p><a href="#/mind/v1/226">Open model 226</a>, enter <code>What is 2+2?</code>, set <strong>Tokens to generate</strong> to <strong>1</strong> and turn off <strong>Valid UTF-8</strong>. Select <strong>Run Mind</strong> to get <code>4</code>. Try <code>What is 2+1?</code> next. The same model replies <code>j</code>.</p>
 
         <section>
           <h3 id="info-addresses" tabindex="-1">Where a mind comes from</h3>
           <p>Explorer uses a 64-bit number as a seed. The browser uses that seed to generate 108,288 weights. A link to the address lets someone else recreate the model.</p>
-          <p>In Complete Babel, the address contains the weights themselves. Each byte holds one signed Q8 value from −128 to 127. Converting an Explorer mind to Q8 rounds its weights and can change its answers. To share the Q8 mind, export its address file.</p>
+          <p>In <a href="#/babel">Complete Babel</a>, the address contains all 108,288 weights. Each byte holds one signed Q8 value from −128 to 127. Converting a model to Q8 rounds its weights and can change its answers. Export the full <code>.babel</code> file to share the model.</p>
+          <p>A Q8 address can also represent a trained model. In Reference Lab you can load a compatible trained checkpoint and compare its answers before and after conversion.</p>
         </section>
 
         <section>
@@ -487,15 +489,18 @@
 
         <section>
           <h3 id="info-research" tabindex="-1">Testing a repeatable skill</h3>
-          <p>Benchmark Lab tests a model on several prompts with known answers. Weight Lab shows how its values vary by tensor. Keep a model as a comparison before mutating it to see which weights changed.</p>
-          <p>Evolution Lab ranks candidates on discovery tasks and mutates selected parents. Each child has its own address. Experiment Lab compares random search, structured sampling, hill climbing and evolution using the same tasks and inference budget.</p>
-          <p>Once a winner is fixed, validation and held-out tasks test how it handles fresh examples. The lab compares its answers with constant answers, random guesses and shuffled targets. A model that always replies <code>4</code> can get one sum right by chance.</p>
+          <p>In <a href="#/research">Research Lab</a>, use Benchmark Lab to test a model on prompts with known answers. Weight Lab shows which weights change after a mutation. Evolution Lab selects promising models and mutates them to produce new candidates.</p>
+          <p>Experiment Lab compares search methods on the same tasks and budget. Frozen Core Search lets you choose which weights can change. The Behavioral Atlas shows how varied the answers are and how often they respond correctly to changes in the input.</p>
+          <p>Once you pick a model, test it on fresh examples. Compare its score with simple strategies such as always giving the same answer.</p>
         </section>
 
         <section class="library-faq" aria-labelledby="info-faq">
           <h3 id="info-faq" tabindex="-1">Frequently asked questions</h3>
+          <details><summary>How can a model get half the answers right and solve zero cases?</summary>
+            <p>Suppose <code>a</code> maps to <code>A</code> and <code>b</code> to <code>B</code>. Always answering <code>A</code> gets one of the two questions right. A complete case requires both answers to be correct, even when the two records swap places.</p>
+            <p>In Phase 7.5 we trained six pairs of models. When we changed only the query, the Q8 models repeated their answer in 99.76% of pairs after copying practice and 100% after direct training. Each model solved 0 of 12,288 complete cases. <a href="https://github.com/Gerafftes/Library-of-Minds/blob/main/docs/phase-7.5-reference.md">Read the Phase 7.5 results</a>.</p></details>
           <details><summary>Why do I see gibberish or a replacement character?</summary>
-            <p>The weights have never learned from text. Some output bytes are invalid UTF-8, so the text view may show �. Check the hex view for the original bytes.</p></details>
+            <p>Explorer starts with untrained weights. The model can produce byte sequences that are invalid UTF-8, so the text view may show �. Check the hex view for the original bytes.</p></details>
           <details><summary>How can I reproduce an answer?</summary>
             <p>Use the same model address, prompt, byte limit and UTF-8 setting. For a Q8 model, import the full address. Its SHA-256 ID can verify a copy, but cannot recreate the weights on its own.</p></details>
           <details><summary>What does a color in the weight map mean?</summary>
