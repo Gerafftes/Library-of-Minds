@@ -106,7 +106,7 @@ done
 
 ### Repeat training and score the fixed cohort
 
-Run this block in the same shell. The [trainer](../tests/reference/paired_reference.py) repeats the historical controls and validates the training pools, initialization hashes and reserved tag IDs before taking an optimizer step. The [assessor](../tests/reference/paired_assessment.py) requires the full cohort to match the committed bytes before opening the two banks. Keep the original plan and the same predeclared settings. Any change motivated by these outcomes requires new independent data.
+For retraining, run both command blocks in a clean checkout of the recorded revision `030cdfd9915e3a09b709d5376ad7d5b7b3ff894f`. The [trainer](../tests/reference/paired_reference.py) checks the engine and training sources against the original commit, then validates the training pools, initialization hashes and reserved tag IDs. The [assessor](../tests/reference/paired_assessment.py) requires the full cohort to match the committed bytes before opening the two banks. Keep the original plan and the same predeclared settings. Any change motivated by these outcomes requires new independent data.
 
 ```bash
 cargo build --locked --release --manifest-path engine/Cargo.toml \

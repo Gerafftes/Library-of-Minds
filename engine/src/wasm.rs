@@ -7,7 +7,27 @@ use crate::search::{
     BabelSearchConfig, BabelSearchStrategy, SearchConfig, SearchMode, SearchResult, SearchSession,
     SearchStrategy,
 };
-use crate::{CONTEXT_LENGTH, Mind, create_model, export_model, import_model, parse_address};
+use crate::{
+    CONTEXT_LENGTH, Mind, VOCAB_SIZE, Weights, create_model, export_model, import_model,
+    parse_address,
+};
+
+fn step_with_logits(
+    generation: &mut Generation,
+    weights: &Weights,
+    logits: &mut [f32],
+) -> Result<i32, JsError> {
+    if logits.len() != VOCAB_SIZE {
+        return Err(JsError::new(
+            "Expected one score for each of the 256 bytes.",
+        ));
+    }
+    let Some((byte, scores)) = generation.step_with_logits(weights) else {
+        return Ok(-1);
+    };
+    logits.copy_from_slice(&scores);
+    Ok(i32::from(byte))
+}
 
 #[wasm_bindgen]
 pub struct WasmMind {
@@ -51,6 +71,11 @@ impl WasmMind {
         self.generation
             .step(&self.mind.weights)
             .map_or(-1, i32::from)
+    }
+
+    #[wasm_bindgen(js_name = stepWithLogits)]
+    pub fn step_with_logits(&mut self, logits: &mut [f32]) -> Result<i32, JsError> {
+        step_with_logits(&mut self.generation, &self.mind.weights, logits)
     }
 
     #[wasm_bindgen(js_name = exportModel)]
@@ -164,6 +189,11 @@ impl WasmBabelMind {
         self.generation
             .step(&self.mind.weights)
             .map_or(-1, i32::from)
+    }
+
+    #[wasm_bindgen(js_name = stepWithLogits)]
+    pub fn step_with_logits(&mut self, logits: &mut [f32]) -> Result<i32, JsError> {
+        step_with_logits(&mut self.generation, &self.mind.weights, logits)
     }
 
     #[wasm_bindgen(js_name = compareV1)]

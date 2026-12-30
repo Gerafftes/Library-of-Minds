@@ -196,17 +196,24 @@ impl Generation {
     }
 
     pub(crate) fn step(&mut self, weights: &Weights) -> Option<u8> {
+        self.step_with_logits(weights).map(|(byte, _)| byte)
+    }
+
+    pub(crate) fn step_with_logits(
+        &mut self,
+        weights: &Weights,
+    ) -> Option<(u8, [f32; VOCAB_SIZE])> {
         if self.left == 0 {
             return None;
         }
-        let logits = self.context.logits(weights);
+        let mut logits = self.context.logits(weights);
         let token = match &mut self.constraint {
-            Some(utf8) => utf8.select(&logits, self.left),
+            Some(utf8) => utf8.select(&mut logits, self.left),
             None => greedy(&logits, 0..=u8::MAX),
         };
         self.left -= 1;
         self.context.push(token);
-        Some(token)
+        Some((token, logits))
     }
 }
 

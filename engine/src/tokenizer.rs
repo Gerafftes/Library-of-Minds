@@ -21,10 +21,13 @@ pub(crate) fn greedy(logits: &[f32; VOCAB_SIZE], tokens: impl Iterator<Item = u8
 }
 
 impl Utf8Constraint {
-    pub(crate) fn select(&mut self, logits: &[f32; VOCAB_SIZE], budget: usize) -> u8 {
+    /// Mask ineligible bytes so the displayed scores and the decoder share one choice set.
+    pub(crate) fn select(&mut self, logits: &mut [f32; VOCAB_SIZE], budget: usize) -> u8 {
         if self.left == 0 {
             let stop = [0xc2, 0xe0, 0xf0, 0xf5][budget.min(4) - 1];
-            let token = greedy(logits, (0..0x80).chain(0xc2..stop));
+            logits[0x80..0xc2].fill(f32::NEG_INFINITY);
+            logits[stop..].fill(f32::NEG_INFINITY);
+            let token = greedy(logits, 0..=u8::MAX);
             self.left = match token {
                 0xc2..=0xdf => 1,
                 0xe0..=0xef => 2,
@@ -43,9 +46,11 @@ impl Utf8Constraint {
             (true, 0xf4) => 0x80..0x90,
             _ => 0x80..0xc0,
         };
+        logits[..range.start].fill(f32::NEG_INFINITY);
+        logits[range.end..].fill(f32::NEG_INFINITY);
         self.first_continuation = false;
         self.left -= 1;
-        greedy(logits, range)
+        greedy(logits, 0..=u8::MAX)
     }
 }
 
@@ -75,7 +80,10 @@ mod tests {
             let mut constraint = Utf8Constraint::default();
             let actual: Vec<_> = (1..=expected.len())
                 .rev()
-                .map(|budget| constraint.select(&logits, budget))
+                .map(|budget| {
+                    let mut scores = logits;
+                    constraint.select(&mut scores, budget)
+                })
                 .collect();
             assert_eq!(actual, expected.as_bytes());
         }
@@ -86,7 +94,10 @@ mod tests {
             let mut constraint = Utf8Constraint::default();
             let actual: Vec<_> = (1..=size)
                 .rev()
-                .map(|budget| constraint.select(&logits, budget))
+                .map(|budget| {
+                    let mut scores = logits;
+                    constraint.select(&mut scores, budget)
+                })
                 .collect();
             assert_eq!(&actual[..2], &[lead as u8, 0x80]);
             assert_eq!(std::str::from_utf8(&actual).unwrap().chars().count(), 1);

@@ -19,6 +19,22 @@ const wasm = reference.cases.map((test) => {
         const bytes = Array.from({ length: run.count }, () => mind.step());
         assert.equal(mind.step(), -1);
         assert.equal(Buffer.from(bytes).toString('hex'), run.bytes_hex);
+
+        const context = Array.from(new TextEncoder().encode(run.prompt));
+        if (!context.length) context.push(0);
+        const scores = new Float32Array(256);
+        mind.start(run.prompt, run.count, run.valid_utf8);
+        for (const byte of bytes) {
+            assert.equal(mind.stepWithLogits(scores), byte);
+            const raw = mind.forward(Uint8Array.from(context.slice(-128))).slice(-256);
+            for (const [index, score] of scores.entries()) {
+                if (run.valid_utf8 && score === -Infinity) continue;
+                assert.equal(score, raw[index]);
+            }
+            assert.equal(scores.indexOf(Math.max(...scores)), byte);
+            context.push(byte);
+        }
+        assert.equal(mind.stepWithLogits(scores), -1);
         return bytes;
     });
     const logits = test.forward.map((input) => {
