@@ -25,6 +25,8 @@ In Jorge Luis Borges’s *The Library of Babel*, books contain every possible ar
 2. Set **Tokens to generate** to **1**. Turn off **Valid UTF-8**.
 3. Click **Run Mind**. The model returns `4` (hex `34`).
 
+Under **Top 5 predictions**, `4` leads with 1.243% of the probability across all 256 bytes. The next choices are `E` (1.202%), `y` (1.167%) and `j` (1.164%). For longer outputs, select a byte position to see its alternatives.
+
 Change the second `2` to `1`. The same model replies `j`. Restore the original sum and add a space before the question mark (`What is 2+2 ?`). Now it replies `y`. We can find a model that gives a known answer. Testing a skill takes fresh examples.
 
 ## How it works

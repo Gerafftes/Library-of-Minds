@@ -171,6 +171,27 @@ h1, h2 { color: var(--accent); }
 .escaped-bytes summary, .architecture summary { width: fit-content; color: var(--accent); font-size: 0.875rem; line-height: 2.5; cursor: pointer; }
 .escaped-bytes[open] summary { color: var(--text); }
 
+.predictions { margin: 1rem 0 1.25rem; }
+.prediction-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.prediction-heading h3 { margin: 0; color: var(--accent-text); font-size: 1rem; }
+.prediction-heading select { width: auto; max-width: 100%; font-variant-numeric: tabular-nums; }
+.predictions table { width: 100%; margin: .375rem 0; border-collapse: collapse; text-align: right; }
+.predictions th { font-size: .8125rem; font-weight: 500; color: var(--muted); }
+.predictions td { font: .875rem/1.5 var(--mono); color: var(--muted); white-space: nowrap; }
+.predictions :is(th, td) { padding: .25rem 0; }
+.predictions :is(th, td):first-child { text-align: left; min-width: 5em; }
+.predictions :is(th, td):last-child { width: 62%; padding-left: 1rem; }
+.predictions tbody tr:first-child td { color: var(--text); font-weight: 600; }
+.prediction-probability { display: grid; grid-template-columns: 1fr 8ch; align-items: center; gap: .5rem; }
+.prediction-probability::before {
+  content: "";
+  height: .375rem;
+  border-radius: .25rem;
+  background: linear-gradient(to right, var(--accent) var(--relative), var(--track) var(--relative));
+}
+.predictions tr:first-child .prediction-probability { --accent: var(--text); }
+.predictions .hint { font-size: .8125rem; }
+
 .matrix { margin-top: 1.5rem; }
 .matrix-description { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin: 0.5rem 0 0.75rem; color: var(--muted); font-size: 0.875rem; }
 .matrix-value { color: var(--text); font: 0.8125rem/1.45 var(--mono); overflow-wrap: anywhere; }

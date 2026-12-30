@@ -4,6 +4,7 @@ import { addressRoute, adjacentAddress, parseAddress, parseRoute, randomAddress 
 import { babelRoute } from './babel-address'
 import { openBabelView } from './babel'
 import { clearHeatmap, drawHeatmap } from './heatmap'
+import { createPredictions } from './predictions'
 import type { MatrixInfo, Reply, Request, Statistics } from './protocol'
 import { openSearchView } from './search'
 
@@ -13,6 +14,7 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
 
 const address = element<HTMLInputElement>('address')
 const prompt = element<HTMLTextAreaElement>('prompt')
+const predictions = createPredictions(element('predictions'))
 const byteLimit = element<HTMLInputElement>('byte-limit')
 const byteLimitValue = element('byte-limit-value')
 const utf8 = element<HTMLInputElement>('valid-utf8')
@@ -273,6 +275,7 @@ function hex(value: number) {
 function paintOutput(elapsed?: number) {
   const bytes = Uint8Array.from(output)
   const count = bytes.length
+  if (!count) predictions.reset()
   const decoded = decoder.decode(bytes).replace(/[\p{Cc}\p{Cf}]/gu, (character) => {
     if (character === '\n' || character === '\t') return character
     return `\\u{${character.codePointAt(0)?.toString(16)}}`
@@ -357,6 +360,7 @@ worker.addEventListener('message', ({ data: reply }: MessageEvent<Reply>) => {
     case 'progress':
       if (reply.id !== running) break
       output.push(...reply.bytes)
+      predictions.append(reply.bytes, reply.logits)
       paintOutput(reply.elapsed)
       break
     case 'finished':

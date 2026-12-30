@@ -1,6 +1,7 @@
 import init, { WasmBabelMind } from './wasm/mind_engine.js'
 import type { BabelBytes } from './babel-address'
 import type { BabelComparison, BabelMetadata, BabelReply, BabelRequest } from './babel-protocol'
+import type { ByteLogits } from './protocol'
 
 const scope = self as unknown as DedicatedWorkerGlobalScope
 let engine: ReturnType<typeof init> | undefined
@@ -51,15 +52,18 @@ function run(request: Extract<BabelRequest, { type: 'run' }>, mind: WasmBabelMin
     if (running !== request.id) return
     const deadline = performance.now() + 8
     const bytes: number[] = []
+    const logits: ByteLogits[] = []
     let complete = false
     try {
       do {
-        const byte = mind.step()
+        const scores = new Float32Array(256)
+        const byte = mind.stepWithLogits(scores)
         if (byte < 0) {
           complete = true
           break
         }
         bytes.push(byte)
+        logits.push(scores)
       } while (bytes.length < 16 && performance.now() < deadline)
     } catch (error) {
       running = undefined
@@ -68,7 +72,8 @@ function run(request: Extract<BabelRequest, { type: 'run' }>, mind: WasmBabelMin
     }
     if (bytes.length) {
       const chunk = Uint8Array.from(bytes)
-      send({ type: 'progress', id: request.id, bytes: chunk }, [chunk.buffer])
+      send({ type: 'progress', id: request.id, bytes: chunk, logits },
+        [chunk.buffer, ...logits.map(row => row.buffer)])
     }
     if (complete) finish(false)
     else setTimeout(slice, 0)

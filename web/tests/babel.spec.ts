@@ -78,8 +78,16 @@ test('converts an existing v1 mind, reports weight and inference differences and
   expect(Number(await page.locator('#babel-logit-rmse').textContent())).toBeGreaterThan(0);
   await expect(page.locator('#babel-converted-output')).toBeVisible();
   expect(await page.locator('#babel-converted-output').textContent()).toMatch(/^[\da-f]{2}( [\da-f]{2}){5}$/);
+  await page.locator('#babel-prompt').fill('What is 2+2?');
+  await page.locator('#babel-run').click();
+  const predictions = page.locator('#babel-predictions');
+  await expect(predictions.locator('tbody td:first-child')).toHaveText(['4 ✓', 'y', 'E', '0xdd', 'j']);
+  await expect(predictions.locator('tbody tr').first().locator('td')).toHaveText(['4 ✓', '1.341', '1.273%']);
+  await expect(predictions.locator('option')).toHaveCount(6);
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.locator('#babel-next').click();
+  await expect(predictions).toBeHidden();
 });
 
 test('stores full Q8 hits, reopens one and round-trips the versioned Search archive', async ({ page }) => {

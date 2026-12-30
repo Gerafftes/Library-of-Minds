@@ -1,5 +1,5 @@
 import type { BabelBytes } from './babel-address'
-import type { MatrixInfo } from './protocol'
+import type { ByteLogits, MatrixInfo } from './protocol'
 
 export interface BabelMetadata {
   address_version: string
@@ -37,7 +37,7 @@ export type BabelRequest =
 
 export type BabelReply =
   | { type: 'model'; id: number; metadata: BabelMetadata; address: BabelBytes; histogram: Uint32Array<ArrayBuffer> }
-  | { type: 'progress'; id: number; bytes: BabelBytes }
+  | { type: 'progress'; id: number; bytes: BabelBytes; logits: ByteLogits[] }
   | { type: 'finished'; id: number; stopped: boolean }
   | { type: 'weights'; id: number; name: string; values: Float32Array<ArrayBuffer> }
   | { type: 'export'; id: number; format: 'babel' | 'hex'; bytes: BabelBytes }

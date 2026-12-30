@@ -1,5 +1,5 @@
 import init, { WasmMind } from './wasm/mind_engine.js'
-import type { Reply, Request, Statistics } from './protocol'
+import type { ByteLogits, Reply, Request, Statistics } from './protocol'
 
 const scope = self as unknown as DedicatedWorkerGlobalScope
 let engine: ReturnType<typeof init> | undefined
@@ -42,23 +42,26 @@ function run(request: Extract<Request, { type: 'run' }>, mind: WasmMind) {
     if (generation !== active) return
     const deadline = performance.now() + 8
     const bytes: number[] = []
+    const logits: ByteLogits[] = []
     let finished = false
     try {
       do {
-        const byte = mind.step()
+        const scores = new Float32Array(256)
+        const byte = mind.stepWithLogits(scores)
         if (byte < 0) {
           finished = true
           break
         }
         bytes.push(byte)
+        logits.push(scores)
       } while (bytes.length < 16 && performance.now() < deadline)
     } catch (error) {
-      publishBytes(bytes)
+      publishBytes(bytes, logits)
       generation = undefined
       fail(request, error)
       return
     }
-    publishBytes(bytes)
+    publishBytes(bytes, logits)
     if (finished) {
       finish(false)
     } else {
@@ -66,10 +69,11 @@ function run(request: Extract<Request, { type: 'run' }>, mind: WasmMind) {
     }
   }
 
-  function publishBytes(bytes: number[]) {
+  function publishBytes(bytes: number[], logits: ByteLogits[]) {
     if (bytes.length === 0) return
     const chunk = Uint8Array.from(bytes)
-    send({ type: 'progress', id: active.id, bytes: chunk, elapsed: performance.now() - active.started }, [chunk.buffer])
+    send({ type: 'progress', id: active.id, bytes: chunk, logits, elapsed: performance.now() - active.started },
+      [chunk.buffer, ...logits.map(row => row.buffer)])
   }
 
   slice()

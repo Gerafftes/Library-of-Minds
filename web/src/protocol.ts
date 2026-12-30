@@ -4,6 +4,8 @@ export interface MatrixInfo {
   columns: number
 }
 
+export type ByteLogits = Float32Array<ArrayBuffer>
+
 export interface Statistics {
   address: string
   weight_hash: string
@@ -27,7 +29,7 @@ export type Request =
 
 export type Reply =
   | { type: 'model'; id: number; stats: Statistics }
-  | { type: 'progress'; id: number; bytes: Uint8Array<ArrayBuffer>; elapsed: number }
+  | { type: 'progress'; id: number; bytes: Uint8Array<ArrayBuffer>; logits: ByteLogits[]; elapsed: number }
   | { type: 'finished'; id: number; elapsed: number; stopped: boolean }
   | { type: 'weights'; id: number; name: string; values: Float32Array<ArrayBuffer> }
   | { type: 'export'; id: number; bytes: Uint8Array<ArrayBuffer> }

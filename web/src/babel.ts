@@ -4,6 +4,7 @@ import { babelRoute, downloadFile, hexBytes, isBabelId, parseBabelHex, readBabel
 import type { BabelBytes } from './babel-address'
 import type { BabelComparison, BabelLoad, BabelMetadata, BabelReply, BabelRequest } from './babel-protocol'
 import { clearHeatmap, drawHeatmap } from './heatmap'
+import { createPredictions } from './predictions'
 import type { MatrixInfo } from './protocol'
 import { chooseBabelSearch } from './search'
 import { readBabelAddress } from './search-storage'
@@ -17,6 +18,7 @@ const seedInput = element<HTMLInputElement>('seed')
 const sourceInput = element<HTMLInputElement>('v1-address')
 const fileInput = element<HTMLInputElement>('file')
 const prompt = element<HTMLTextAreaElement>('prompt')
+const predictions = createPredictions(element('predictions'))
 const limit = element<HTMLInputElement>('byte-limit')
 const matrixSelect = element<HTMLSelectElement>('matrix')
 const weightFormat = element<HTMLSelectElement>('weight-format')
@@ -70,6 +72,7 @@ function syncControls() {
 }
 
 function paintOutput() {
+  if (!output.length) predictions.reset()
   const decoded = decoder.decode(Uint8Array.from(output)).replace(/[\p{Cc}\p{Cf}]/gu, (character) => {
     if (character === '\n' || character === '\t') return character
     return `\\u{${character.codePointAt(0)?.toString(16)}}`
@@ -210,6 +213,7 @@ function receive(reply: BabelReply) {
     case 'progress':
       if (reply.id !== runId) return
       output.push(...reply.bytes)
+      predictions.append(reply.bytes, reply.logits)
       paintOutput()
       break
     case 'finished':
