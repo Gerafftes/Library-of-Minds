@@ -72,6 +72,12 @@ cd web && npm ci && npm run build && npm run preview
 
 [Local browser app](http://127.0.0.1:4173/) · [Test commands](docs/browser-engine.md#tests)
 
+## Citation
+
+If you use Library of Minds in your research, please cite the software using
+[CITATION.cff](CITATION.cff) and include the commit or release you used.
+For a specific experiment, also link to its [phase report](docs/README.md).
+
 ## Licenses
 
 - [Apache 2.0](LICENSE) covers the project's code and its own published model checkpoints.

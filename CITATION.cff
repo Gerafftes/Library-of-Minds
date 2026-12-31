@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use Library of Minds, please cite the software and report the commit or release you used."
+type: software
+title: Library of Minds
+authors:
+  - name: Gerafftes
+    website: https://github.com/Gerafftes
+repository-code: https://github.com/Gerafftes/Library-of-Minds
+url: https://gerafftes.github.io/Library-of-Minds/
+license: Apache-2.0
+abstract: >-
+  Library of Minds runs byte-level transformers in the browser and provides
+  reproducible experiments on weight search, training and generalization.
