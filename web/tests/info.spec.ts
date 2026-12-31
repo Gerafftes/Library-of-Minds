@@ -1,4 +1,20 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+
+test('ships the project license and upstream notices with the app', async ({ page }) => {
+  await page.goto('./#/info')
+  const link = page.getByRole('link', { name: 'Licenses and third-party notices' })
+  await expect(link).toHaveAttribute('href', './third-party-notices.txt')
+  const response = await page.request.get('./third-party-notices.txt')
+  expect(response.ok()).toBe(true)
+  const notices = await response.text()
+  for (const path of [
+    '../NOTICE', '../LICENSE', '../THIRD_PARTY_NOTICES.md', '../engine/src/rng/NOTICES.md',
+    'src/vendor/ha-mr/LICENSE', 'src/fonts/source-sans.OFL.txt', 'src/fonts/source-code-pro.OFL.txt',
+  ]) {
+    expect(notices).toContain(readFileSync(path, 'utf8').trim())
+  }
+})
 
 test('opens model 226 from the guide and reproduces both one-byte answers', async ({ page }) => {
   await page.goto('./#/info')

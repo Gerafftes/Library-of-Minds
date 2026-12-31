@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 
 const notices = [
+  '../NOTICE',
+  '../LICENSE',
+  '../THIRD_PARTY_NOTICES.md',
   '../engine/src/rng/NOTICES.md',
   './src/vendor/ha-mr/LICENSE',
   './src/fonts/source-sans.OFL.txt',

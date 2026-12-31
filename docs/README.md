@@ -2,6 +2,8 @@
 
 Start with [model 226](../README.md#try-model-226), [run the app locally](../README.md#run-the-browser-app-locally) or browse the [papers and discussion](references.md).
 
+See [Reusing Library of Minds research](LICENSE.md) for licenses and attribution.
+
 ## Phase 7.5 · Does copying help retrieval?
 
 - [Supervised reference](phase-7.5-reference.md) compares two training paths on six paired seeds. [Protocol](phase-7.5-reference-plan.md) · [Results by seed](results/phase7-5/reference/by-seed.csv) · [Replay](phase-7.5-reference.md#verify-and-replay-the-recorded-predictions)

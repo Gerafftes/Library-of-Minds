@@ -3,6 +3,8 @@
 <p align="center">
   <a href="https://gerafftes.github.io/Library-of-Minds/"><img src="https://img.shields.io/badge/demo-GitHub%20Pages-32694e" alt="Demo on GitHub Pages"></a>
   <a href="docs/browser-engine.md"><img src="https://img.shields.io/badge/engine-Rust%20%2F%20WebAssembly-86551d" alt="Rust and WebAssembly engine"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/code-Apache--2.0-32694e" alt="Code under Apache 2.0"></a>
+  <a href="docs/LICENSE.md"><img src="https://img.shields.io/badge/research-CC%20BY%204.0-86551d" alt="Research under CC BY 4.0"></a>
 </p>
 
 <p align="center">Pick an address to run a <strong>Generative Untrained Transformer (GUT)</strong> in your browser. The Rust engine runs locally through WebAssembly and generates one byte at a time.</p>
@@ -69,3 +71,9 @@ cd web && npm ci && npm run build && npm run preview
 ```
 
 [Local browser app](http://127.0.0.1:4173/) · [Test commands](docs/browser-engine.md#tests)
+
+## Licenses
+
+- [Apache 2.0](LICENSE) covers the project's code and its own published model checkpoints.
+- [CC BY 4.0](docs/LICENSE.md) covers the original documentation, figures and research data. The [reuse guide](docs/LICENSE.md) explains mixed archives and gives an attribution example.
+- [Third-party components](THIRD_PARTY_NOTICES.md) keep their own terms. The project licenses exclude videos, logos and trademark rights.
