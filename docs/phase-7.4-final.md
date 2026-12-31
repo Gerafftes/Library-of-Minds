@@ -83,6 +83,7 @@ A physical Transformer path advances the uncached suffix for a prompt. Processed
 The archive replay regenerated the tables byte for byte from the discovery and assessment receipts. The confirmer's exposure receipt binds the results to the frozen Git commit and the original bank commitments. The analysis uses the saved per-tag outcomes. The custody key and plaintext banks remain in the private assessment workflow. Native Rust tests and Native/WASM inference and atlas parity passed.
 
 ```bash
+python3 scripts/fetch-archives.py 7.4
 evidence=docs/results/phase7-4/final-y
 replay=$(mktemp -d)
 for part in resource-audit search-character search-retrieval heldout-audit; do
@@ -93,4 +94,4 @@ cp "$evidence/finalists.json" "$replay/tables/finalists.json"
 python tests/reference/final_y_plots.py "$replay/tables"
 ```
 
-[Character Selection search archive](results/phase7-4/final-y/search-character.zip) · [Retrieval search archive](results/phase7-4/final-y/search-retrieval.zip) · [Sealed assessment receipts](results/phase7-4/final-y/heldout-audit.zip) · [Pilot and resource evidence](results/phase7-4/final-y/resource-audit.zip) · [SHA-256 checksums](results/phase7-4/final-y/SHA256SUMS)
+[Character Selection search archive](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/search-character.zip) · [Retrieval search archive](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/search-retrieval.zip) · [Sealed assessment receipts](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/heldout-audit.zip) · [Pilot and resource evidence](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/resource-audit.zip) · [SHA-256 checksums](results/phase7-4/final-y/SHA256SUMS)

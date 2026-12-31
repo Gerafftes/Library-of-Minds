@@ -104,9 +104,10 @@ The native run measured 5,424 perturbations across 18 parents, including 1,728 s
 
 ## Reproduce
 
-Use the [reference Python environment](reference.md#regenerate-test-fixtures) with Matplotlib 3.10.8. Start with the original [Phase 7.3 independent archive](https://github.com/Gerafftes/Library-of-Minds/releases/tag/phase-7.3). The preparation script verifies the archive hashes and uses the Q project archive already in the checkout.
+Use the [reference Python environment](reference.md#regenerate-test-fixtures) with Matplotlib 3.10.8. Start with the original [Phase 7.3 independent archive](https://github.com/Gerafftes/Library-of-Minds/releases/tag/phase-7.3). The preparation script verifies the archive hashes and uses the downloaded Experiment Q archive.
 
 ```sh
+python3 scripts/fetch-archives.py 7.4
 cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml \
   --example landscape_rs --example fitness_q --example retrieval_references
 engine=crates/mind-engine/target/release/examples/landscape_rs
@@ -121,4 +122,4 @@ python tests/reference/landscape_rs.py select "$run"
 python tests/reference/landscape_rs.py analyze "$run" "$run/report"
 ```
 
-The [audit ZIP](results/phase7-4/landscape/landscape-audit.zip) preserves the full parent addresses, the paired Frozen Core checkpoints, the chosen settings and both native logs. To replay the analysis, extract it into a fresh directory and use that directory as the input to `analyze`. [SHA-256 checksums](results/phase7-4/landscape/SHA256SUMS)
+The [audit ZIP](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/landscape-audit.zip) preserves the full parent addresses, the paired Frozen Core checkpoints, the chosen settings and both native logs. To replay the analysis, extract it into a fresh directory and use that directory as the input to `analyze`. [SHA-256 checksums](results/phase7-4/landscape/SHA256SUMS)

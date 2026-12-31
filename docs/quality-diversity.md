@@ -47,5 +47,6 @@ Install Matplotlib before regenerating the figures. The Python verifier can also
 cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml --test behavioral_atlas
 sh scripts/build-wasm.sh
 cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example behavioral_atlas_study -- parity | node tests/wasm-behavioral-atlas-parity.mjs
+python3 scripts/fetch-archives.py 5-6
 cd web && npm run build && npm run test:browser
 ```

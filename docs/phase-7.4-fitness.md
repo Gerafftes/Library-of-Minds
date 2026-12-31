@@ -57,6 +57,7 @@ Two edits changed any greedy output on Character Selection discovery. On the ful
 Use the [reference Python environment](reference.md#regenerate-test-fixtures) and the original release ZIPs. Preparation checks archive hashes and canonical model identities. It records multiple historical entries for the same address as aliases, so a model is counted once. The native tool accepts only the versioned development banks in this experiment.
 
 ```sh
+python3 scripts/fetch-archives.py 7.4
 cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml \
   --example fitness_q --example retrieval_references
 engine=crates/mind-engine/target/release/examples/fitness_q
@@ -69,4 +70,4 @@ python tests/reference/fitness_q.py prepare "$engine" "$converter" \
 python tests/reference/fitness_q.py analyze "$run" "$run/report"
 ```
 
-The [audit archive](results/phase7-4/fitness-q/fitness-q-audit.zip) contains the frozen cohort manifest, all evaluated parent addresses, the three new Character Selection checkpoints and training records, and the raw native scores and mutation probes. After extraction into a fresh directory, rerun `analyze` using that directory as the input. [Artifact checksums](results/phase7-4/fitness-q/SHA256SUMS)
+The [audit archive](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/fitness-q-audit.zip) contains the frozen cohort manifest, all evaluated parent addresses, the three new Character Selection checkpoints and training records, and the raw native scores and mutation probes. After extraction into a fresh directory, rerun `analyze` using that directory as the input. [Artifact checksums](results/phase7-4/fitness-q/SHA256SUMS)

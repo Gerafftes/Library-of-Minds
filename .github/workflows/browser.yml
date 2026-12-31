@@ -19,6 +19,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/reference/
+            /docs/phase-7.5-reference-plan.md
+            /docs/results/phase7-4/preflight.json
+            /docs/results/phase7-5/reference/
       - name: Verify the reference files and prediction archive
         working-directory: docs/results/phase7-5/reference
         run: |
@@ -46,6 +53,24 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/results/phase7-4/*/*.zip
+            !/docs/results/phase5-character-study.zip
+            !/docs/results/phase6-guided-discovery.zip
+      - uses: actions/cache@v5
+        with:
+          path: |
+            docs/results/phase5-character-study.zip
+            docs/results/phase6-guided-discovery.zip
+            docs/results/phase7-4/*/*.zip
+          key: study-zips-${{ hashFiles('docs/results/SHA256SUMS', 'docs/results/phase7-4/*/SHA256SUMS') }}
+      - name: Restore and verify research archives
+        run: |
+          python3 tests/test_fetch_archives.py
+          python3 scripts/fetch-archives.py
       - uses: actions/setup-node@v7
         with:
           node-version: '22'

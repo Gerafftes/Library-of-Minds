@@ -2,3 +2,6 @@
 __pycache__/
 /engine/target/
 /crates/mind-engine/target/
+
+# Keep new study archives in GitHub Releases. Track their manifests here.
+/docs/results/**/*.zip

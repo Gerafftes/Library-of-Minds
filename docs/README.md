@@ -4,6 +4,44 @@ Start with [model 226](../README.md#try-model-226), [run the app locally](../REA
 
 See [Reusing Library of Minds research](LICENSE.md) for licenses and attribution.
 
+## Research archives
+
+The app builds without the large research ZIPs. Source exports made with
+`git archive` skip 14 of them. A regular clone still includes them.
+The small Phase 7.5 prediction archive stays with the reference results.
+
+To work on the app without downloading those ZIPs, start in a fresh directory
+and select the same paths as the CI build.
+
+```sh
+git clone --filter=blob:none --no-checkout --depth=1 https://github.com/Gerafftes/Library-of-Minds.git
+cd Library-of-Minds
+git sparse-checkout set --no-cone '/*' '!/docs/results/phase7-4/*/*.zip' \
+  '!/docs/results/phase5-character-study.zip' '!/docs/results/phase6-guided-discovery.zip'
+git checkout main
+```
+
+From the repository root, use Python 3.11+ and curl to restore missing
+archives. The script rechecks existing files offline and stops on a checksum
+mismatch. Inspect a mismatched file and move it aside before retrying.
+
+```sh
+python3 scripts/fetch-archives.py 5-6  # Phase 5 and 6 checks and browser tests
+python3 scripts/fetch-archives.py 7.4  # Phase 7.4 studies and public replay
+python3 tests/check_phase74.py
+```
+
+Omit the phase to fetch both groups. The [Phase 5 and 6 checksums](results/SHA256SUMS)
+pin the two ZIPs from [the archived revision](https://github.com/Gerafftes/Library-of-Minds/tree/de9eed6e5ababe8afd89422c4581ac68cb1a0ee1/docs/results).
+The twelve [Phase 7.4 release assets](https://github.com/Gerafftes/Library-of-Minds/releases/tag/phase-7.4)
+return to their original study directories using the checked-in SHA-256 manifests.
+CI caches the ZIPs by manifest and verifies them even on a cache hit.
+
+For future studies, publish large public ZIPs as release assets. Commit the
+checksums, summaries and replay instructions. Verify a fresh download and
+compare the replay with the recorded results before relying on the release.
+Keep private inputs out of the public archives.
+
 ## Phase 7.5 · Does copying help retrieval?
 
 - [Supervised reference](phase-7.5-reference.md) compares two training paths on six paired seeds. [Protocol](phase-7.5-reference-plan.md) · [Results by seed](results/phase7-5/reference/by-seed.csv) · [Replay](phase-7.5-reference.md#verify-and-replay-the-recorded-predictions)

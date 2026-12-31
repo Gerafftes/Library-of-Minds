@@ -2,7 +2,7 @@
 
 On December 4, 2026, we tested a small untrained transformer on character repetition. We used one architecture, six Q8 initializers, three independent seeds and four search methods. One address won twice. All 30 finalists (29 distinct models) scored 0/64 on new prompts and characters.
 
-[Download the study and 30 importable JSON archives](results/phase5-character-study.zip). Each archive lists all candidate scores, reconstruction data, prompts, baselines, work counts and generation history. It includes the winner's full address and raw output. The study JSON gives associations by tensor and distribution. Initial profiles are in `initial-screen.json`.
+[Download the study and 30 importable JSON archives](https://raw.githubusercontent.com/Gerafftes/Library-of-Minds/de9eed6e5ababe8afd89422c4581ac68cb1a0ee1/docs/results/phase5-character-study.zip). Each archive lists all candidate scores, reconstruction data, prompts, baselines, work counts and generation history. It includes the winner's full address and raw output. The study JSON gives associations by tensor and distribution. Initial profiles are in `initial-screen.json`.
 
 ## Protocol and cost
 
@@ -59,6 +59,7 @@ On validation, 28 finalists scored 0/64, one scored 1/64 and one scored 8/64. Al
 Run from the repository root in fresh output directories. The runner refuses to overwrite trials. In Research Lab, open Evolution Lab. Choose **Import research JSON** and select an unzipped trial. Reconstruct the addresses to recalculate weight correlations.
 
 ```sh
+python3 scripts/fetch-archives.py 5-6
 cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example research_study
 crates/mind-engine/target/release/examples/research_study pilot /tmp/minds-pilot "hardware and runtime description"
 crates/mind-engine/target/release/examples/research_study study /tmp/minds-study "hardware and runtime description"

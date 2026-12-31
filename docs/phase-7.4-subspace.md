@@ -54,6 +54,7 @@ Each arm used 232 discovery evaluations, or 22,272 logical logits. Of those eval
 Use the project Python environment with NumPy and PyTorch. The plots also use Matplotlib. The archive stores the feature captures, public prompts, scouting drafts, coefficient vectors, trace scores and 54 canonical `.babel` files in `search/`. The parameter audit independently rebuilds each basis in NumPy, expands each winning model, applies Q8 rounding and compares the complete saved address. A second native run at seed 226 reproduced the score traces, coefficient files and Q8 exports for all nine arms. The activation and parameter reports regenerate from the unpacked archive. The native and WebAssembly parity tests passed.
 
 ```bash
+python3 scripts/fetch-archives.py 7.4
 cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example subspace_w
 bin=crates/mind-engine/target/release/examples/subspace_w
 run=$(mktemp -d)
@@ -66,4 +67,4 @@ python tests/reference/subspace_w_parameters.py "$run" "$run/report"
 python tests/reference/subspace_w_plots.py "$run/report"
 ```
 
-[Audit ZIP and exported Q8 models](results/phase7-4/subspace-w/subspace-w-audit.zip) · [SHA-256 checksums](results/phase7-4/subspace-w/SHA256SUMS)
+[Audit ZIP and exported Q8 models](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/subspace-w-audit.zip) · [SHA-256 checksums](results/phase7-4/subspace-w/SHA256SUMS)

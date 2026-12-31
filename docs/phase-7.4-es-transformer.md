@@ -51,6 +51,7 @@ The [per-tensor measurements](results/phase7-4/es-transformer/tensor-quantizatio
 Use the project Python environment with NumPy and PyTorch. The figure script also needs Matplotlib.
 
 ```bash
+python3 scripts/fetch-archives.py 7.4
 run=$(mktemp -d)
 cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example es_transformer
 bin=crates/mind-engine/target/release/examples/es_transformer
@@ -67,6 +68,6 @@ python tests/reference/es_transformer_report.py "$run" "$run/report"
 python tests/reference/es_transformer_plots.py "$run/report/summary.json" "$run/report/recovery-overlay.png"
 ```
 
-The second native run reproduced all 42 main traces and 168 saved model files byte for byte after ordering the traces by line. NumPy independently re-encoded all saved FP32 states to their recorded canonical addresses and checked the frozen coordinates. The [audit ZIP](results/phase7-4/es-transformer/es-transformer-audit.zip) can be unpacked in place of a new run for the last two commands. Its provenance file identifies the exact native commits.
+The second native run reproduced all 42 main traces and 168 saved model files byte for byte after ordering the traces by line. NumPy independently re-encoded all saved FP32 states to their recorded canonical addresses and checked the frozen coordinates. The [audit ZIP](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/es-transformer-audit.zip) can be unpacked in place of a new run for the last two commands. Its provenance file identifies the exact native commits.
 
 [SHA-256 checksums](results/phase7-4/es-transformer/SHA256SUMS)

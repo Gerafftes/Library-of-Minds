@@ -40,6 +40,6 @@ crates/mind-engine/target/release/examples/es_controls > "$run/controls.jsonl"
 python tests/reference/es_controls.py "$run/controls.jsonl" "$run/report"
 ```
 
-The [audit ZIP](results/phase7-4/es-controls/es-audit.zip) contains the frozen plan and the complete native trace. A second native run produced a byte-identical trace. To replay the Python checks without running Rust again, extract the archive and pass its `controls.jsonl` to the verifier. [SHA-256 checksums](results/phase7-4/es-controls/SHA256SUMS)
+The [audit ZIP](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/es-audit.zip) contains the frozen plan and the complete native trace. A second native run produced a byte-identical trace. To replay the Python checks without running Rust again, extract the archive and pass its `controls.jsonl` to the verifier. [SHA-256 checksums](results/phase7-4/es-controls/SHA256SUMS)
 
 The simple-control gate for this task is complete. Transformer and Q8-evaluated checks are separate gates in the handoff.

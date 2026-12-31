@@ -18,7 +18,7 @@ With Full Training at seed 226, 212/12,288 groups were correct in FP32 and 89/12
 
 All 24 canonical addresses round-trip. Frozen FP32 tensors and their corresponding Q8 code slices match each initialization. Native Rust and PyTorch agree on the greedy byte for all 384 validation probes, with a maximum absolute logit difference of `7.153e-6`. The held-out panel remains sealed.
 
-The archive contains all 24 full `model.babel` addresses and 24 FP32 checkpoints, together with the frozen plan, prompt banks, raw predictions, training records and quantization reports. Address files are stored at `<seed>/<variant>/model.babel`. The CSV links each result row to a canonical Q8 ID and file. [Download the reference archive](results/phase7-4/references/retrieval-references.zip) · [Raw summary](results/phase7-4/references/summary.json) · [SHA-256 checksums](results/phase7-4/references/SHA256SUMS)
+The archive contains all 24 full `model.babel` addresses and 24 FP32 checkpoints, together with the frozen plan, prompt banks, raw predictions, training records and quantization reports. Address files are stored at `<seed>/<variant>/model.babel`. The CSV links each result row to a canonical Q8 ID and file. [Download the reference archive](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/retrieval-references.zip) · [Raw summary](results/phase7-4/references/summary.json) · [SHA-256 checksums](results/phase7-4/references/SHA256SUMS)
 
 ## Frozen protocol
 

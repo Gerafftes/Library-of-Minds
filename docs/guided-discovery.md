@@ -2,7 +2,7 @@
 
 Five trained Q8 addresses demonstrate character repetition, short copying, pattern continuation, ones-digit addition and binary logic within their trained task distributions. The adaptive search variants raised likelihood over their own starting points. Standard evolution achieved the highest discovery likelihood at 100,000 calls across five paired seeds. All 20 search finalists fell below the independent benchmark's evidence criteria.
 
-[Download the complete D–H evidence](results/phase6-guided-discovery.zip) and [open the Research Lab](https://gerafftes.github.io/Library-of-Minds/#/research). The ZIP contains the frozen designs, full model addresses, detailed mutation records, raw responses, controls, timing, browser profiles and training files. Each FG trial is a versioned Research Lab archive. H stores independent assessment work separately. [Reference training and Experiment D](reference-models.md)
+[Download the complete D–H evidence](https://raw.githubusercontent.com/Gerafftes/Library-of-Minds/de9eed6e5ababe8afd89422c4581ac68cb1a0ee1/docs/results/phase6-guided-discovery.zip) and [open the Research Lab](https://gerafftes.github.io/Library-of-Minds/#/research). The ZIP contains the frozen designs, full model addresses, detailed mutation records, raw responses, controls, timing, browser profiles and training files. Each FG trial is a versioned Research Lab archive. H stores independent assessment work separately. [Reference training and Experiment D](reference-models.md)
 
 ## Benchmark V2 and test design
 
@@ -75,6 +75,7 @@ Build the standard WASM and site, then run `npx playwright test benchmarks/guide
 These commands reproduce the native studies in fresh directories. The hardware string is recorded in the archive. Replaying a published independent set reproduces the reported result.
 
 ```sh
+python3 scripts/fetch-archives.py 5-6
 cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example guided_study
 crates/mind-engine/target/release/examples/guided_study pilot /tmp/minds6-pilot "hardware and runtime" 100,1000
 crates/mind-engine/target/release/examples/guided_study search /tmp/minds6-FG "hardware and runtime" 100,1000,10000,100000

@@ -35,13 +35,14 @@ The 32 runs used 768,000 logical optimization logits and 131,072 validation logi
 
 The eight damaged `.babel` files are inside `starts/` in the audit ZIP. The [start manifest](results/phase7-4/recovery/starts.json) gives the canonical IDs, file hashes, exact mask indices, damage seeds and enrollment scores. The archive also preserves the original reference, final discovery incumbents and the proposal and damage logs. The held-out panel remains sealed.
 
-[Audit ZIP with full Q8 addresses](results/phase7-4/recovery/recovery-audit.zip) · [SHA-256 checksums](results/phase7-4/recovery/SHA256SUMS)
+[Audit ZIP with full Q8 addresses](https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4/recovery-audit.zip) · [SHA-256 checksums](results/phase7-4/recovery/SHA256SUMS)
 
 ## Reproduce
 
 Use the [reference Python environment](reference.md#regenerate-test-fixtures) with Matplotlib 3.10.8. The preparation step verifies and extracts the canonical reference from the Experiment Q archive in the checkout.
 
 ```sh
+python3 scripts/fetch-archives.py 7.4
 cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example recovery_t
 engine=crates/mind-engine/target/release/examples/recovery_t
 run=$(mktemp -d)

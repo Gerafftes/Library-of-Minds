@@ -48,7 +48,7 @@ cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml
 cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example native_parity | node tests/wasm-parity.mjs
 ```
 
-Native tests cover address bounds, Python hashes and logits, causal context, UTF-8 byte choice, matrix shapes and checkpoint integrity. In `web/`, install browsers with `npx playwright install chromium firefox webkit`. Run `npm run test:browser` after `npm run build`. [Regenerate the Python fixture](reference.md#regenerate-test-fixtures)
+Native tests cover address bounds, Python hashes and logits, causal context, UTF-8 byte choice, matrix shapes and checkpoint integrity. The browser suite uses a Phase 6 checkpoint. Run `python3 scripts/fetch-archives.py 5-6` from the repository root before the suite. In `web/`, install browsers with `npx playwright install chromium firefox webkit`. Run `npm run test:browser` after `npm run build`. [Regenerate the Python fixture](reference.md#regenerate-test-fixtures)
 
 ## Performance
 

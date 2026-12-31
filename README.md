@@ -76,7 +76,7 @@ cd web && npm ci && npm run build && npm run preview
 
 - [`crates/mind-engine/`](crates/mind-engine/) is the Rust and WebAssembly crate, with its source, integration tests, and runnable examples.
 - [`web/`](web/) contains the TypeScript browser app, browser tests, and benchmarks.
-- [`scripts/`](scripts/) contains the WebAssembly build entry point.
+- [`scripts/`](scripts/) contains the WebAssembly build and [research archive download](docs/README.md#research-archives) scripts.
 - [`tests/`](tests/) contains cross-language checks, shared fixtures, and Python reference tools.
 - [`docs/`](docs/README.md) contains guides, research protocols, and published results.
 
