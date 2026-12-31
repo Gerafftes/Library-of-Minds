@@ -4,8 +4,10 @@ use mind_engine::search::{BabelSearchConfig, BabelSearchStrategy, SearchMode};
 use serde_json::Value;
 
 pub(crate) fn reference() -> Value {
-    serde_json::from_str(include_str!("../../../tests/fixtures/babel-reference.json"))
-        .expect("valid Python Babel reference")
+    serde_json::from_str(include_str!(
+        "../../../../tests/fixtures/babel-reference.json"
+    ))
+    .expect("valid Python Babel reference")
 }
 
 pub(crate) fn model(entry: &Value) -> BabelMind {

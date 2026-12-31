@@ -24,7 +24,8 @@ BASE = "497e4991f4300650c659ed92827a89d6a3f84fd0"
 PLAN = ROOT / "docs/phase-7.5-reference-plan.md"
 RESULTS = ROOT / "docs/results/phase7-5/reference"
 PREVIOUS = ROOT / "docs/results/phase7-4"
-BIN = ROOT / "engine/target/release/examples"
+ENGINE_CRATE = ROOT / "crates/mind-engine"
+BIN = ENGINE_CRATE / "target/release/examples"
 ENGINE = BIN / "retrieval_references"
 FRESH = {"character": 75201, "retrieval": 75202}
 PREVIOUS_VALIDATION = (74201, 74626, 74810, 74820, 74830, 74840, 74850, 74940, 74941, 74950, 74970, 74971)
@@ -156,7 +157,8 @@ def train(output, receipt, data, anchors, prior):
     source = git("log", "-1", "--format=%H", "--", PLAN.relative_to(ROOT)).decode().strip()
     assert source and git("show", f"{source}:docs/results/phase7-5/reference/preflight.json") == receipt
     # Later analysis files may be added, but the committed training sources must stay intact.
-    git("diff", "--exit-code", "--diff-filter=MD", source, "--", "engine", "tests/reference", PLAN.relative_to(ROOT))
+    git("diff", "--exit-code", "--no-renames", "--diff-filter=MD", source, "--",
+        "engine", ENGINE_CRATE.relative_to(ROOT), "tests/reference", PLAN.relative_to(ROOT))
     models = output / "checkpoints"
     models.mkdir()
     start = perf_counter()

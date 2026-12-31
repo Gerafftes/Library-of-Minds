@@ -31,7 +31,10 @@ struct Reference {
 }
 
 fn reference() -> Reference {
-    serde_json::from_str(include_str!("../../tests/fixtures/weight-reference.json")).unwrap()
+    serde_json::from_str(include_str!(
+        "../../../tests/fixtures/weight-reference.json"
+    ))
+    .unwrap()
 }
 
 #[test]

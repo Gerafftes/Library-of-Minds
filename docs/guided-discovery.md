@@ -75,13 +75,13 @@ Build the standard WASM and site, then run `npx playwright test benchmarks/guide
 These commands reproduce the native studies in fresh directories. The hardware string is recorded in the archive. Replaying a published independent set reproduces the reported result.
 
 ```sh
-cargo build --locked --release --manifest-path engine/Cargo.toml --example guided_study
-engine/target/release/examples/guided_study pilot /tmp/minds6-pilot "hardware and runtime" 100,1000
-engine/target/release/examples/guided_study search /tmp/minds6-FG "hardware and runtime" 100,1000,10000,100000
-engine/target/release/examples/guided_study sensitivity /tmp/minds6-reference /tmp/minds6-FG /tmp/minds6-E
-engine/target/release/examples/guided_study generalization /tmp/minds6-FG /tmp/minds6-H
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example guided_study
+crates/mind-engine/target/release/examples/guided_study pilot /tmp/minds6-pilot "hardware and runtime" 100,1000
+crates/mind-engine/target/release/examples/guided_study search /tmp/minds6-FG "hardware and runtime" 100,1000,10000,100000
+crates/mind-engine/target/release/examples/guided_study sensitivity /tmp/minds6-reference /tmp/minds6-FG /tmp/minds6-E
+crates/mind-engine/target/release/examples/guided_study generalization /tmp/minds6-FG /tmp/minds6-H
 python3 tests/check_guided_study.py
-cargo test --locked --release --manifest-path engine/Cargo.toml
+cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml
 npm --prefix web run build
 npm --prefix web run test:browser
 ```

@@ -51,7 +51,7 @@ Freeze **every pair’s two final R incumbents** before confirmation access. Com
 
 ## Minimum implementation and checks
 
-- Add a paired scheduler and ledger using the [Y runner](../engine/examples/final_y/search.rs) patterns for `run_stratum`, `es`, `ArmRun::measure` and `snapshot`. Override the task-dependent seed. Scope scores to bank and address. Reset the winner on task change.
-- Use [Bank](../engine/src/benchmark/retrieval.rs) constructors `discovery`, `validation_prefix` and `held_out`. Use [fitness::evaluate](../engine/src/benchmark/retrieval/fitness.rs) predictions for per-value checks and [BankEvaluator](../engine/src/behavior/final_eval.rs) for Combined and `score_predictions`. Adapt [Y’s freeze and exposure checks](../engine/examples/final_y_confirm.rs) to the new manifest.
+- Add a paired scheduler and ledger using the [Y runner](../crates/mind-engine/examples/final_y/search.rs) patterns for `run_stratum`, `es`, `ArmRun::measure` and `snapshot`. Override the task-dependent seed. Scope scores to bank and address. Reset the winner on task change.
+- Use [Bank](../crates/mind-engine/src/benchmark/retrieval.rs) constructors `discovery`, `validation_prefix` and `held_out`. Use [fitness::evaluate](../crates/mind-engine/src/benchmark/retrieval/fitness.rs) predictions for per-value checks and [BankEvaluator](../crates/mind-engine/src/behavior/final_eval.rs) for Combined and `score_predictions`. Adapt [Y’s freeze and exposure checks](../crates/mind-engine/examples/final_y_confirm.rs) to the new manifest.
 
 Before launch test paired replay, budget equality at every switch and forced miss, threshold boundaries, duplicate IDs and reversed C/R rankings. Reject split overlap, incorrect row counts, changed digests or premature access. Require R oracle 100%, fixed position 0% and zero credit for a three-of-four group.

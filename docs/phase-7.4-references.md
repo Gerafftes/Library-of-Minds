@@ -35,10 +35,10 @@ For this development control, call an arm reliable when all six seeds achieve at
 Use the [reference Python environment](reference.md#regenerate-test-fixtures). Run from the checkout root and choose a new output directory. Training and assessment are separate commands so the frozen cohort exists on disk before validation.
 
 ```sh
-cargo build --locked --release --manifest-path engine/Cargo.toml \
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml \
   --example retrieval_references --example guided_study
-engine=engine/target/release/examples/retrieval_references
-parity=engine/target/release/examples/guided_study
+engine=crates/mind-engine/target/release/examples/retrieval_references
+parity=crates/mind-engine/target/release/examples/guided_study
 output=$(mktemp -d)
 python tests/reference/retrieval_references.py train "$engine" "$parity" "$output"
 python tests/reference/retrieval_references.py assess "$engine" "$parity" "$output"

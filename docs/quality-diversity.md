@@ -29,8 +29,8 @@ Use **Start search**, **Pause**, **Resume** or **Stop** in the lab. **Compare al
 From the repository root, extract the `finalists/` directory from the checksummed Phase 7.2 independent assessment archive. This directory already contains the frozen Phase 7.2 finalists and the trained Phase 7.1 controls. The native runner reads the study plan compiled into the example. [Phase 7.2 release assets](https://github.com/Gerafftes/Library-of-Minds/releases/tag/phase-7.2)
 
 ```sh
-cargo build --locked --release --manifest-path engine/Cargo.toml --example behavioral_atlas_study
-study=engine/target/release/examples/behavioral_atlas_study
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example behavioral_atlas_study
+study=crates/mind-engine/target/release/examples/behavioral_atlas_study
 results=/tmp/library-of-minds-phase73
 references=/tmp/phase72-assessment/finalists
 "$study" pilot "$results" "$references" 4
@@ -44,8 +44,8 @@ python3 tests/check_behavioral_atlas.py "$results" --out docs/results/phase7-3
 Install Matplotlib before regenerating the figures. The Python verifier can also run without an output directory or plotting dependencies. The `freeze` command writes the full addresses and comparisons before the `assess` command evaluates independent banks. Discovery, validation and held-out tags start with `8`, `9` and `a` respectively. The held-out variants cover fresh base prompts, braces as delimiters, changed value positions or swapped record order, new input symbols, new target codes and joint recoding. The new alphabet is `EFGH`.
 
 ```sh
-cargo test --locked --release --manifest-path engine/Cargo.toml --test behavioral_atlas
-sh engine/build-wasm.sh
-cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example behavioral_atlas_study -- parity | node tests/wasm-behavioral-atlas-parity.mjs
+cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml --test behavioral_atlas
+sh scripts/build-wasm.sh
+cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example behavioral_atlas_study -- parity | node tests/wasm-behavioral-atlas-parity.mjs
 cd web && npm run build && npm run test:browser
 ```

@@ -87,7 +87,8 @@ fn create_key(_: &Path) -> Result<[u8; 32]> {
 
 fn outside_checkout(path: &Path) -> Result<()> {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
+        .ancestors()
+        .nth(2)
         .unwrap()
         .canonicalize()?;
     let location = if path.exists() {
@@ -136,4 +137,16 @@ fn main() -> Result<()> {
         _ => return Err("Usage: retrieval_preflight preflight | seal PRIVATE_DIRECTORY | commitments PRIVATE_DIRECTORY | verify-seal PRIVATE_DIRECTORY MANIFEST".into()),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_directories_inside_checkout() {
+        let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+        assert!(docs.is_dir());
+        assert!(outside_checkout(&docs).is_err());
+    }
 }

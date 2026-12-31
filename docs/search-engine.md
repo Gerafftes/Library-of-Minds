@@ -37,11 +37,11 @@ Version 1 archives share one `config` across results. It holds prompt, target, s
 Run these checks from the repository root.
 
 ```bash
-cargo fmt --manifest-path engine/Cargo.toml --check
-cargo clippy --locked --manifest-path engine/Cargo.toml --all-targets -- -D warnings
-cargo test --locked --release --manifest-path engine/Cargo.toml
-sh engine/build-wasm.sh
-cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example search_parity | node tests/wasm-search-parity.mjs
+cargo fmt --manifest-path crates/mind-engine/Cargo.toml --check
+cargo clippy --locked --manifest-path crates/mind-engine/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml
+sh scripts/build-wasm.sh
+cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example search_parity | node tests/wasm-search-parity.mjs
 ```
 
 Run `python tests/reference/generate_search_reference.py` to rebuild the fixture. The independent Python/PyTorch transformer uses FP64 `torch.log_softmax` for each teacher-forced step. Hashes, order and greedy bytes must match Python exactly. Log probabilities allow `3 × 10⁻⁵` absolute error per target byte. Native Rust and WASM match bit for bit across five fixture runs, excluding timings. Browser tests cover controls, time limits, saved and imported JSON, and opening and running hits in Explorer. [Python setup](reference.md#regenerate-test-fixtures)
@@ -49,9 +49,9 @@ Run `python tests/reference/generate_search_reference.py` to rebuild the fixture
 ## Reproducing the benchmarks
 
 ```bash
-cargo build --locked --release --manifest-path engine/Cargo.toml --example search_benchmark
-/usr/bin/time -l engine/target/release/examples/search_benchmark incremental probability 1000 32 4
-/usr/bin/time -l engine/target/release/examples/search_benchmark baseline probability 1000 32 4
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example search_benchmark
+/usr/bin/time -l crates/mind-engine/target/release/examples/search_benchmark incremental probability 1000 32 4
+/usr/bin/time -l crates/mind-engine/target/release/examples/search_benchmark baseline probability 1000 32 4
 npm --prefix web run build
 npm --prefix web run bench:search
 ```

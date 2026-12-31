@@ -107,11 +107,11 @@ The native run measured 5,424 perturbations across 18 parents, including 1,728 s
 Use the [reference Python environment](reference.md#regenerate-test-fixtures) with Matplotlib 3.10.8. Start with the original [Phase 7.3 independent archive](https://github.com/Gerafftes/Library-of-Minds/releases/tag/phase-7.3). The preparation script verifies the archive hashes and uses the Q project archive already in the checkout.
 
 ```sh
-cargo build --locked --release --manifest-path engine/Cargo.toml \
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml \
   --example landscape_rs --example fitness_q --example retrieval_references
-engine=engine/target/release/examples/landscape_rs
-trainer=engine/target/release/examples/fitness_q
-converter=engine/target/release/examples/retrieval_references
+engine=crates/mind-engine/target/release/examples/landscape_rs
+trainer=crates/mind-engine/target/release/examples/fitness_q
+converter=crates/mind-engine/target/release/examples/retrieval_references
 run=$(mktemp -d)
 python tests/reference/landscape_rs.py prepare "$trainer" "$converter" \
   /path/to/phase7-3-independent.zip "$run"

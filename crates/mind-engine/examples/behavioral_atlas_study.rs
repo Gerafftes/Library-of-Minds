@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
-const PLAN: &str = include_str!("../../docs/results/phase7-3/plan.json");
+const PLAN: &str = include_str!("../../../docs/results/phase7-3/plan.json");
 const PHASE72: &str = "phase-7.2";
 const PHASE71: &str = "phase-7.1";
 const CALLS: u32 = 48;

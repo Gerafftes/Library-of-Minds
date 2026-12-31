@@ -6,7 +6,7 @@ use serde_json::Value;
 #[test]
 fn raw_answers_teacher_forcing_entropy_and_baselines_match_python() {
     let fixture: Value = serde_json::from_str(include_str!(
-        "../../tests/fixtures/benchmark-reference.json"
+        "../../../tests/fixtures/benchmark-reference.json"
     ))
     .unwrap();
     let mut constant = vec![0; ADDRESS_BYTES];

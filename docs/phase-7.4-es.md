@@ -33,10 +33,10 @@ The production masks exposed 108,288 Full Model, 41,216 Frozen Core and 16,640 O
 Use the [reference Python environment](reference.md#regenerate-test-fixtures) with NumPy 2.5.5.
 
 ```sh
-cargo test --locked --release --manifest-path engine/Cargo.toml --lib evolution::es
-cargo build --locked --release --manifest-path engine/Cargo.toml --example es_controls
+cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml --lib evolution::es
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example es_controls
 run=$(mktemp -d)
-engine/target/release/examples/es_controls > "$run/controls.jsonl"
+crates/mind-engine/target/release/examples/es_controls > "$run/controls.jsonl"
 python tests/reference/es_controls.py "$run/controls.jsonl" "$run/report"
 ```
 

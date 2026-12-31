@@ -32,8 +32,10 @@ struct Forward {
 
 #[test]
 fn reference_addresses_weights_logits_and_greedy_bytes_agree() {
-    let reference: Reference =
-        serde_json::from_str(include_str!("../../tests/fixtures/python-reference.json")).unwrap();
+    let reference: Reference = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/python-reference.json"
+    ))
+    .unwrap();
     let mut max_error = 0.0_f32;
     for case in reference.cases {
         let address = parse_address(&case.address).unwrap();

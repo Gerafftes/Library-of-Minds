@@ -48,8 +48,8 @@ To regenerate the fixture, activate the reference environment. [Python setup](re
 
 ```bash
 python tests/reference/generate_weight_reference.py
-cargo test --locked --release --manifest-path engine/Cargo.toml --test research_weights
-sh engine/build-wasm.sh
+cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml --test research_weights
+sh scripts/build-wasm.sh
 node tests/wasm-research-weights-parity.mjs
 ```
 

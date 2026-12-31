@@ -2,7 +2,7 @@
 
 **No jointly successful reference in six paired starts.** Every A model selected the marked byte correctly on all 4,096 fresh prompts before retrieval training, in FP32 and Q8. Afterwards, even the strongest A model retained only 75% accuracy. Neither A nor the retrieval-only comparator B solved a single complete retrieval group at any seed in either precision.
 
-**Decision.** The [two-stage prerequisite](phase-7.4-benchmark.md#method-decisions) for the [proposed curriculum search](phase-7.5-curriculum-plan.md) remains unmet. The failure appears before quantization. Establish query-dependent responses with a supervised control before considering search. This experiment leaves the feasibility of other training procedures on the same architecture open.
+**Decision.** The [two-stage prerequisite](https://github.com/Gerafftes/Library-of-Minds/blob/phase-7.4/docs/phase-7.4-benchmark.md#method-decisions) for the [proposed curriculum search](phase-7.5-curriculum-plan.md) remains unmet. The failure appears before quantization. Establish query-dependent responses with a supervised control before considering search. This experiment leaves the feasibility of other training procedures on the same architecture open.
 
 [Frozen protocol](phase-7.5-reference-plan.md) · [Control evidence](results/phase7-5/reference/preflight.json) · [Checkpoint manifest](results/phase7-5/reference/frozen-cohort.json) · [All scores](results/phase7-5/reference/by-seed.csv) · [Reproduction](#reproduce-the-experiment)
 
@@ -106,7 +106,7 @@ done
 
 ### Repeat training and score the fixed cohort
 
-For retraining, run both command blocks in a clean checkout of the recorded revision `030cdfd9915e3a09b709d5376ad7d5b7b3ff894f`. The [trainer](../tests/reference/paired_reference.py) checks the engine and training sources against the original commit, then validates the training pools, initialization hashes and reserved tag IDs. The [assessor](../tests/reference/paired_assessment.py) requires the full cohort to match the committed bytes before opening the two banks. Keep the original plan and the same predeclared settings. Any change motivated by these outcomes requires new independent data.
+For retraining, run both command blocks in a clean checkout of the recorded revision `030cdfd9915e3a09b709d5376ad7d5b7b3ff894f`. The [trainer](https://github.com/Gerafftes/Library-of-Minds/blob/030cdfd9915e3a09b709d5376ad7d5b7b3ff894f/tests/reference/paired_reference.py) checks the engine and training sources against the original commit, then validates the training pools, initialization hashes and reserved tag IDs. The [assessor](https://github.com/Gerafftes/Library-of-Minds/blob/030cdfd9915e3a09b709d5376ad7d5b7b3ff894f/tests/reference/paired_assessment.py) requires the full cohort to match the committed bytes before opening the two banks. Keep the original plan and the same predeclared settings. Any change motivated by these outcomes requires new independent data.
 
 ```bash
 cargo build --locked --release --manifest-path engine/Cargo.toml \

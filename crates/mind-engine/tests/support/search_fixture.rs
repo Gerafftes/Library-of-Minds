@@ -3,7 +3,7 @@ use mind_engine::search::{SearchConfig, SearchMode, SearchStrategy};
 use serde::Deserialize;
 use serde_json::Value;
 
-pub(crate) const REFERENCE: &str = include_str!("../../../tests/fixtures/search-reference.json");
+pub(crate) const REFERENCE: &str = include_str!("../../../../tests/fixtures/search-reference.json");
 
 #[derive(Deserialize)]
 pub(crate) struct FixtureConfig {

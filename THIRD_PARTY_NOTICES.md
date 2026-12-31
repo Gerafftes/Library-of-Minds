@@ -8,7 +8,7 @@ the notices below, the linked component notices and the Apache license in
 
 - The Rust random number generator adapts NumPy 2.5.5 SeedSequence and PCG64
   (MIT), distributions and Ziggurat tables (BSD-3-Clause).
-  [Original notices and source links](engine/src/rng/NOTICES.md)
+  [Original notices and source links](crates/mind-engine/src/rng/NOTICES.md)
 - The link codec and ASCII alphabet come from
   [p2r3/ha.mr at e1241f2](https://github.com/p2r3/ha.mr/tree/e1241f25f3e193b070acc0485288961ec11ce34f).
   [MIT license](web/src/vendor/ha-mr/LICENSE)
@@ -18,7 +18,7 @@ the notices below, the linked component notices and the Apache license in
 
 ## Dependencies
 
-[Cargo.lock](engine/Cargo.lock) records the Rust packages. For the WebAssembly
+[Cargo.lock](crates/mind-engine/Cargo.lock) records the Rust packages. For the WebAssembly
 build we use Apache-2.0 where offered, including for safetensors and
 wasm-bindgen. The [Apache license](LICENSE) accompanies the build.
 Additional terms appear below. Check these notices when updating dependencies.

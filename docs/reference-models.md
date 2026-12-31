@@ -35,10 +35,10 @@ The tests cover 15,744 generated answers. PyTorch and native Rust agreed on ever
 From the repository root, use the [pinned Python environment](reference.md#regenerate-test-fixtures), build the local study executable and choose fresh directories. The scripts save the finalist IDs and test design before opening the held-out results. Runs of these published test banks reproduce the published evidence.
 
 ```sh
-cargo build --locked --release --manifest-path engine/Cargo.toml --example guided_study
-python tests/reference/train_reference.py engine/target/release/examples/guided_study /tmp/minds6-reference
-python tests/reference/evaluate_reference.py engine/target/release/examples/guided_study /tmp/minds6-reference /tmp/minds6-D
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example guided_study
+python tests/reference/train_reference.py crates/mind-engine/target/release/examples/guided_study /tmp/minds6-reference
+python tests/reference/evaluate_reference.py crates/mind-engine/target/release/examples/guided_study /tmp/minds6-reference /tmp/minds6-D
 python3 tests/check_guided_study.py --extract-reference /tmp/minds6-parity
-sh engine/build-wasm.sh
+sh scripts/build-wasm.sh
 node tests/wasm-guided-parity.mjs /tmp/minds6-parity
 ```

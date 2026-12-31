@@ -5,7 +5,7 @@ const notices = [
   '../NOTICE',
   '../LICENSE',
   '../THIRD_PARTY_NOTICES.md',
-  '../engine/src/rng/NOTICES.md',
+  '../crates/mind-engine/src/rng/NOTICES.md',
   './src/vendor/ha-mr/LICENSE',
   './src/fonts/source-sans.OFL.txt',
   './src/fonts/source-code-pro.OFL.txt',

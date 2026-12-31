@@ -54,7 +54,7 @@ Each model answered about half the individual questions correctly, yet **each so
 | 7.1 | With a frozen random core and trained input and output layers, all six models solved every retrieval pair in the original order and zero after the swap. [Reproduction](docs/frozen-core-reproduction.md) |
 | 7.2 | Freezing the core gave no search advantage at the tested budgets. [Frozen Core Search](docs/frozen-core-search.md) |
 | 7.3 | Random Search covered more Behavioral Atlas cells than MAP-Elites in 36/36 paired runs at 99,984 logit evaluations. [Atlas study](docs/results/phase7-3/report.md) |
-| 7.4 | None of 48 search finalists passed a held-out test bank. A fully trained Character Selection reference passed three of seven. [Findings](docs/phase-7.4-report.md) · [Replay](docs/phase-7.4-reproduction.md) |
+| 7.4 | None of 48 search finalists passed a held-out test bank. A fully trained Character Selection reference passed three of seven. [Findings](https://github.com/Gerafftes/Library-of-Minds/blob/phase-7.4/docs/phase-7.4-report.md) · [Replay](https://github.com/Gerafftes/Library-of-Minds/blob/phase-7.4/docs/phase-7.4-reproduction.md) |
 | 7.5 | When only the query changed, the Q8 models repeated their answer in 99.76% of pairs after copying practice and 100% after direct training. [Error analysis](docs/phase-7.5-reference.md#where-retrieval-broke-down) |
 
 [Documentation by phase](docs/README.md) · [Papers and discussion](docs/references.md)
@@ -66,11 +66,19 @@ From the repository root, use Rust 1.96 and Node.js 22.12 or later.
 ```bash
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.106 --locked
-sh engine/build-wasm.sh
+sh scripts/build-wasm.sh
 cd web && npm ci && npm run build && npm run preview
 ```
 
 [Local browser app](http://127.0.0.1:4173/) · [Test commands](docs/browser-engine.md#tests)
+
+## Repository layout
+
+- [`crates/mind-engine/`](crates/mind-engine/) is the Rust and WebAssembly crate, with its source, integration tests, and runnable examples.
+- [`web/`](web/) contains the TypeScript browser app, browser tests, and benchmarks.
+- [`scripts/`](scripts/) contains the WebAssembly build entry point.
+- [`tests/`](tests/) contains cross-language checks, shared fixtures, and Python reference tools.
+- [`docs/`](docs/README.md) contains guides, research protocols, and published results.
 
 ## Citation
 

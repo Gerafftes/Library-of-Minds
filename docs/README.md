@@ -37,12 +37,12 @@ See [Reusing Library of Minds research](LICENSE.md) for licenses and attribution
 
 ## Phase 7.4 · Why the searches stalled
 
-The [closing report](phase-7.4-report.md) answers ten research questions and links each acceptance criterion to evidence. [Verify the release and replay Experiment Y](phase-7.4-reproduction.md)
+The [closing report](https://github.com/Gerafftes/Library-of-Minds/blob/phase-7.4/docs/phase-7.4-report.md) answers ten research questions and links each acceptance criterion to evidence. [Verify the release and replay Experiment Y from the release tag](https://github.com/Gerafftes/Library-of-Minds/blob/phase-7.4/docs/phase-7.4-reproduction.md).
 
 | Topic | Methods and results |
 | --- | --- |
 | Study design | [Scope and acceptance criteria](phase-7.4-handoff.md) · [Baseline and methodology](phase-7.4-methodology.md) |
-| Measuring retrieval | [Benchmarks and controls](phase-7.4-benchmark.md) · [Trained references](phase-7.4-references.md) · [Fitness functions](phase-7.4-fitness.md) |
+| Measuring retrieval | [Benchmarks and controls](https://github.com/Gerafftes/Library-of-Minds/blob/phase-7.4/docs/phase-7.4-benchmark.md) · [Trained references](phase-7.4-references.md) · [Fitness functions](phase-7.4-fitness.md) |
 | Changing weights | [Fitness landscape and mutation scales](phase-7.4-landscape.md) · [Reverse search and recovery](phase-7.4-recovery.md) |
 | Evolution strategies | [FP32 optimizer and NumPy verification](phase-7.4-es.md) · [Transformer experiments in FP32 and Q8](phase-7.4-es-transformer.md) |
 | Exploring the model space | [Representations and subspace search](phase-7.4-subspace.md) · [MAP-Elites and atlas coverage](phase-7.4-atlas.md) |

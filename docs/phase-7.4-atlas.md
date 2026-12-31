@@ -70,8 +70,8 @@ Use Random Search as the overall comparator under the frozen primary coverage ra
 Run from the checkout root with the project Python environment. NumPy and PyTorch support the independent address audit. Matplotlib generates the figures.
 
 ```bash
-cargo build --locked --release --manifest-path engine/Cargo.toml --example atlas_x
-bin=engine/target/release/examples/atlas_x
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example atlas_x
+bin=crates/mind-engine/target/release/examples/atlas_x
 run=$(mktemp -d)
 "$bin" historical "$run" 4
 "$bin" run "$run" 8

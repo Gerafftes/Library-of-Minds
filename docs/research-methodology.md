@@ -59,13 +59,13 @@ On validation, 28 finalists scored 0/64, one scored 1/64 and one scored 8/64. Al
 Run from the repository root in fresh output directories. The runner refuses to overwrite trials. In Research Lab, open Evolution Lab. Choose **Import research JSON** and select an unzipped trial. Reconstruct the addresses to recalculate weight correlations.
 
 ```sh
-cargo build --locked --release --manifest-path engine/Cargo.toml --example research_study
-engine/target/release/examples/research_study pilot /tmp/minds-pilot "hardware and runtime description"
-engine/target/release/examples/research_study study /tmp/minds-study "hardware and runtime description"
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example research_study
+crates/mind-engine/target/release/examples/research_study pilot /tmp/minds-pilot "hardware and runtime description"
+crates/mind-engine/target/release/examples/research_study study /tmp/minds-study "hardware and runtime description"
 python3 tests/check_research_study.py
-cargo test --locked --release --manifest-path engine/Cargo.toml
-sh engine/build-wasm.sh
-cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example research_parity | node tests/wasm-research-parity.mjs
+cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml
+sh scripts/build-wasm.sh
+cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example research_parity | node tests/wasm-research-parity.mjs
 node tests/wasm-research-weights-parity.mjs
 npm --prefix web run build
 npm --prefix web run test:browser

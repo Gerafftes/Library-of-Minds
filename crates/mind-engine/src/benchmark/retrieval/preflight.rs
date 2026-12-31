@@ -449,7 +449,7 @@ mod tests {
 
     #[test]
     fn public_report_matches_the_control_run() {
-        let expected = include_str!("../../../../docs/results/phase7-4/preflight.json");
+        let expected = include_str!("../../../../../docs/results/phase7-4/preflight.json");
         let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
         assert_eq!(serde_json::to_value(run().unwrap()).unwrap(), expected);
     }

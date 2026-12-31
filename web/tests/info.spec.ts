@@ -9,7 +9,7 @@ test('ships the project license and upstream notices with the app', async ({ pag
   expect(response.ok()).toBe(true)
   const notices = await response.text()
   for (const path of [
-    '../NOTICE', '../LICENSE', '../THIRD_PARTY_NOTICES.md', '../engine/src/rng/NOTICES.md',
+    '../NOTICE', '../LICENSE', '../THIRD_PARTY_NOTICES.md', '../crates/mind-engine/src/rng/NOTICES.md',
     'src/vendor/ha-mr/LICENSE', 'src/fonts/source-sans.OFL.txt', 'src/fonts/source-code-pro.OFL.txt',
   ]) {
     expect(notices).toContain(readFileSync(path, 'utf8').trim())

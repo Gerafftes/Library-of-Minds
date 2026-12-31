@@ -52,8 +52,8 @@ Use the project Python environment with NumPy and PyTorch. The figure script als
 
 ```bash
 run=$(mktemp -d)
-cargo build --locked --release --manifest-path engine/Cargo.toml --example es_transformer
-bin=engine/target/release/examples/es_transformer
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example es_transformer
+bin=crates/mind-engine/target/release/examples/es_transformer
 python tests/reference/es_transformer.py prepare "$run"
 for stage in head recovery untrained; do
   "$bin" pilot "$stage" "$run" 6 > "$run/pilot-$stage.jsonl"

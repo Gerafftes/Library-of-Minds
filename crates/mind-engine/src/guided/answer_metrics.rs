@@ -138,7 +138,7 @@ mod tests {
     #[test]
     fn answer_and_reaction_metrics_match_independent_python() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../tests/fixtures/frozen-core-answer-metrics.json"
+            "../../../../tests/fixtures/frozen-core-answer-metrics.json"
         ))
         .unwrap();
         let close = |actual: f64, expected: &Value| {

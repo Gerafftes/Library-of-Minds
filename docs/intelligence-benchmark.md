@@ -49,8 +49,8 @@ To regenerate the fixture, activate the reference environment. [Python setup](re
 
 ```sh
 python tests/reference/generate_benchmark_reference.py
-cargo test --locked --release --manifest-path engine/Cargo.toml --lib benchmark::
-cargo test --locked --release --manifest-path engine/Cargo.toml --test benchmark_reference
+cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml --lib benchmark::
+cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml --test benchmark_reference
 ```
 
 Unit tests solve each visible prompt across families, splits and variants. They check class balance, budgets and disjointness, and exercise constant, meaningless and oracle answers. The independent Python fixture uses the existing PyTorch transformer, Q8 decoder, double-precision log-softmax and categorical entropy. A bias-only address and a seeded nonconstant address cover raw output, teacher forcing, repetition, byte matches and all three answer controls. Native checks allow 0.00003 absolute error for cross-framework probability and entropy.

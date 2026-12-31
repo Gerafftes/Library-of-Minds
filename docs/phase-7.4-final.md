@@ -1,6 +1,6 @@
 # Phase 7.4 · Experiment Y · Final comparison and generalization
 
-[Frozen experiment plan](phase-7.4-final-plan.md) · [Benchmark decisions from Auftrag 2](phase-7.4-benchmark.md) · [ES and Q8 pilots](phase-7.4-es-transformer.md) · [Subspace pilot](phase-7.4-subspace.md) · [MAP-Elites selection](phase-7.4-atlas.md)
+[Frozen experiment plan](phase-7.4-final-plan.md) · [Benchmark decisions from Auftrag 2](https://github.com/Gerafftes/Library-of-Minds/blob/phase-7.4/docs/phase-7.4-benchmark.md) · [ES and Q8 pilots](phase-7.4-es-transformer.md) · [Subspace pilot](phase-7.4-subspace.md) · [MAP-Elites selection](phase-7.4-atlas.md)
 
 All 288 paired search streams finished at both fitted budgets. The 48 frozen search finalists had zero qualifying held-out banks. The fully trained Character Selection reference qualified on three banks. Zero of the 56 slots passed the all-seven rule.
 

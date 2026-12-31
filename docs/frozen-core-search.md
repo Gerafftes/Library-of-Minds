@@ -185,8 +185,8 @@ The search ZIPs contain the full trial archives and budgets. The assessment ZIP 
 Build the release executable from a Git checkout. Extract both Phase 7.1 archives into `phase71_refs`. The `freeze` command checks each trained address against the Phase 7.1 summary. It writes the selection manifest and every complete address before assessment starts. [Phase 7.1 archives](https://github.com/Gerafftes/Library-of-Minds/releases/tag/phase-7.1)
 
 ```sh
-cargo build --locked --release --manifest-path engine/Cargo.toml --example frozen_core_search_study
-study=engine/target/release/examples/frozen_core_search_study
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example frozen_core_search_study
+study=crates/mind-engine/target/release/examples/frozen_core_search_study
 study_path=/tmp/minds-phase72
 phase71_refs=/tmp/minds-phase71
 study_runtime="$(rustc --version) on $(uname -sm)"
@@ -202,7 +202,7 @@ In Research Lab, open **Frozen Core Search**. Choose the scope, benchmark and se
 
 ```sh
 python3 tests/reference/generate_answer_metrics.py --check
-cargo test --locked --release --manifest-path engine/Cargo.toml --test frozen_core_search
-sh engine/build-wasm.sh
-cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example frozen_core_search_study -- parity | node tests/wasm-frozen-core-search-parity.mjs
+cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml --test frozen_core_search
+sh scripts/build-wasm.sh
+cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example frozen_core_search_study -- parity | node tests/wasm-frozen-core-search-parity.mjs
 ```

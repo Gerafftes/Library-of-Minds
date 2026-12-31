@@ -30,7 +30,7 @@ struct Forward {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let source = include_str!("../../tests/fixtures/python-reference.json");
+    let source = include_str!("../../../tests/fixtures/python-reference.json");
     let reference: Reference = serde_json::from_str(source)?;
     let mut results = Vec::new();
     for case in reference.cases {

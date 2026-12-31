@@ -156,15 +156,15 @@ Use an empty output directory. The quantized-core training command fits only tas
 
 ```sh
 study_dir=$(mktemp -d "${TMPDIR:-/tmp}/minds-phase7-1.XXXXXX")
-cargo build --locked --release --manifest-path engine/Cargo.toml --example frozen_core_study
-study_engine=engine/target/release/examples/frozen_core_study
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example frozen_core_study
+study_engine=crates/mind-engine/target/release/examples/frozen_core_study
 python tests/reference/train_frozen_core.py "$study_dir" --seeds 226
 python tests/reference/evaluate_frozen_core.py "$study_engine" "$study_dir" validation --seeds 226
 python tests/reference/train_frozen_core.py "$study_dir" --seeds 7 73 733 7333 73333
 python tests/reference/evaluate_frozen_core.py "$study_engine" "$study_dir" validation
 python tests/reference/train_frozen_core.py "$study_dir" --quantized-core
 python tests/reference/evaluate_frozen_core.py "$study_engine" "$study_dir" assessment
-sh engine/build-wasm.sh
+sh scripts/build-wasm.sh
 node tests/wasm-frozen-core-parity.mjs "$study_dir"
 ```
 

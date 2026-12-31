@@ -61,10 +61,10 @@ jobs:
           python3 tests/check_guided_study.py --extract-reference "$RUNNER_TEMP/phase6-reference"
           python3 tests/check_phase74.py
           python3 tests/reference/generate_answer_metrics.py --check
-          cargo fmt --manifest-path engine/Cargo.toml --check
-          cargo clippy --locked --manifest-path engine/Cargo.toml --all-targets -- -D warnings
-          cargo test --locked --release --manifest-path engine/Cargo.toml
-          cargo test --locked --release --manifest-path engine/Cargo.toml --example frozen_core_study
+          cargo fmt --manifest-path crates/mind-engine/Cargo.toml --check
+          cargo clippy --locked --manifest-path crates/mind-engine/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml
+          cargo test --locked --release --manifest-path crates/mind-engine/Cargo.toml --example frozen_core_study --example retrieval_preflight
       - name: Build WebAssembly
         run: |
           version=0.2.106
@@ -74,17 +74,17 @@ jobs:
             "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$package.tar.gz"
           printf '%s  %s\n' '3f3e7ae0c0a7448fcb00e9fc284477e0315ac0f1ff8328f32f6bf9ac7fe4b02c' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" "$package/wasm-bindgen"
-          PATH="$RUNNER_TEMP/$package:$PATH" sh engine/build-wasm.sh
+          PATH="$RUNNER_TEMP/$package:$PATH" sh scripts/build-wasm.sh
       - name: Compare native and WebAssembly inference and search
         run: |
-          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example native_parity | node tests/wasm-parity.mjs
-          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example search_parity | node tests/wasm-search-parity.mjs
-          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example babel_parity | node tests/wasm-babel-parity.mjs
-          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example research_parity | node tests/wasm-research-parity.mjs
+          cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example native_parity | node tests/wasm-parity.mjs
+          cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example search_parity | node tests/wasm-search-parity.mjs
+          cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example babel_parity | node tests/wasm-babel-parity.mjs
+          cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example research_parity | node tests/wasm-research-parity.mjs
           node tests/wasm-research-weights-parity.mjs
           node tests/wasm-guided-parity.mjs "$RUNNER_TEMP/phase6-reference"
-          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example frozen_core_search_study -- parity | node tests/wasm-frozen-core-search-parity.mjs
-          cargo run --locked --quiet --release --manifest-path engine/Cargo.toml --example behavioral_atlas_study -- parity | node tests/wasm-behavioral-atlas-parity.mjs
+          cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example frozen_core_search_study -- parity | node tests/wasm-frozen-core-search-parity.mjs
+          cargo run --locked --quiet --release --manifest-path crates/mind-engine/Cargo.toml --example behavioral_atlas_study -- parity | node tests/wasm-behavioral-atlas-parity.mjs
       - name: Build and test the website
         working-directory: web
         run: |

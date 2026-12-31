@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 use std::io::{self, Write};
 use std::sync::Mutex;
 
-const PLAN: &str = include_str!("../../docs/results/phase7-4/es-controls/plan.json");
+const PLAN: &str = include_str!("../../../docs/results/phase7-4/es-controls/plan.json");
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Deserialize)]

@@ -42,8 +42,8 @@ The eight damaged `.babel` files are inside `starts/` in the audit ZIP. The [sta
 Use the [reference Python environment](reference.md#regenerate-test-fixtures) with Matplotlib 3.10.8. The preparation step verifies and extracts the canonical reference from the Experiment Q archive in the checkout.
 
 ```sh
-cargo build --locked --release --manifest-path engine/Cargo.toml --example recovery_t
-engine=engine/target/release/examples/recovery_t
+cargo build --locked --release --manifest-path crates/mind-engine/Cargo.toml --example recovery_t
+engine=crates/mind-engine/target/release/examples/recovery_t
 run=$(mktemp -d)
 python tests/reference/recovery_t.py prepare "$run"
 "$engine" damage "$run/reference.babel" "$run" > "$run/damage.jsonl"
