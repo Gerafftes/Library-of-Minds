@@ -1,4 +1,0 @@
-# Keep source exports small. Restore study data with scripts/fetch-archives.py.
-docs/results/phase5-character-study.zip export-ignore
-docs/results/phase6-guided-discovery.zip export-ignore
-docs/results/phase7-4/*/*.zip export-ignore

@@ -8,9 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 RESULTS = Path(__file__).resolve().parents[1] / "docs/results"
-EARLY = ("https://raw.githubusercontent.com/Gerafftes/Library-of-Minds/"
-         "de9eed6e5ababe8afd89422c4581ac68cb1a0ee1/docs/results")
-PHASE74 = "https://github.com/Gerafftes/Library-of-Minds/releases/download/phase-7.4"
+RELEASES = "https://github.com/Gerafftes/Library-of-Minds/releases/download"
 
 
 def verify(path, expected):
@@ -51,13 +49,13 @@ def main():
     parser.add_argument("phase", nargs="?", choices=["5-6", "7.4", "all"], default="all")
     args = parser.parse_args()
     if args.phase in ("5-6", "all"):
-        restore(RESULTS / "SHA256SUMS", EARLY)
+        restore(RESULTS / "SHA256SUMS", f"{RELEASES}/archives-5-6")
     if args.phase in ("7.4", "all"):
         manifests = sorted((RESULTS / "phase7-4").glob("*/SHA256SUMS"))
         if len(manifests) != 9:
             raise SystemExit("Expected all nine Phase 7.4 study manifests.")
         for manifest in manifests:
-            restore(manifest, PHASE74)
+            restore(manifest, f"{RELEASES}/phase-7.4")
 
 
 if __name__ == "__main__":

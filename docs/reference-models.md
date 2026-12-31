@@ -2,7 +2,7 @@
 
 Trainable references use the same two-block byte transformer as Complete Babel. It has 108,288 parameters, a 256-byte vocabulary and 128 learned positions. Each FP32 checkpoint carries a weight checksum and a training stage. The quantized model has a complete 108,288-byte `babel-q8-v1` address, with the canonical checksum and tensor order.
 
-[Download the checkpoints, Q8 addresses, training logs and all D–H results](https://raw.githubusercontent.com/Gerafftes/Library-of-Minds/de9eed6e5ababe8afd89422c4581ac68cb1a0ee1/docs/results/phase6-guided-discovery.zip). Open **Research Lab → Reference Lab** and choose a file from `reference/` ending in `.safetensors`. The lab compares raw FP32 and Q8 answers, runs an exploratory validation benchmark and opens or exports the resulting Q8 address. The `.babel` files also open directly in Complete Babel. Arithmetic's `arithmetic-qat` checkpoint and address are the variants trained with simulated Q8 rounding.
+[Download the checkpoints, Q8 addresses, training logs and all D–H results](https://github.com/Gerafftes/Library-of-Minds/releases/download/archives-5-6/phase6-guided-discovery.zip). Open **Research Lab → Reference Lab** and choose a file from `reference/` ending in `.safetensors`. The lab compares raw FP32 and Q8 answers, runs an exploratory validation benchmark and opens or exports the resulting Q8 address. The `.babel` files also open directly in Complete Babel. Arithmetic's `arithmetic-qat` checkpoint and address are the variants trained with simulated Q8 rounding.
 
 ## Training
 

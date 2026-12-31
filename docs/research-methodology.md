@@ -2,7 +2,7 @@
 
 On December 4, 2026, we tested a small untrained transformer on character repetition. We used one architecture, six Q8 initializers, three independent seeds and four search methods. One address won twice. All 30 finalists (29 distinct models) scored 0/64 on new prompts and characters.
 
-[Download the study and 30 importable JSON archives](https://raw.githubusercontent.com/Gerafftes/Library-of-Minds/de9eed6e5ababe8afd89422c4581ac68cb1a0ee1/docs/results/phase5-character-study.zip). Each archive lists all candidate scores, reconstruction data, prompts, baselines, work counts and generation history. It includes the winner's full address and raw output. The study JSON gives associations by tensor and distribution. Initial profiles are in `initial-screen.json`.
+[Download the study and 30 importable JSON archives](https://github.com/Gerafftes/Library-of-Minds/releases/download/archives-5-6/phase5-character-study.zip). Each archive lists all candidate scores, reconstruction data, prompts, baselines, work counts and generation history. It includes the winner's full address and raw output. The study JSON gives associations by tensor and distribution. Initial profiles are in `initial-screen.json`.
 
 ## Protocol and cost
 
